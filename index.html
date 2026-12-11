@@ -3,18 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>콩콩 펫카페</title>
+<title>콩이네카페</title>
 <meta name="description" content="귀여운 동물 친구들과 함께 카페를 키우는 타이쿤 게임">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#c8794a">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="콩이네카페">
+<meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#6b4a36;touch-action:none;user-select:none;-webkit-user-select:none;
+html,body{margin:0;height:100%;overflow:hidden;background:#6b4a36;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;
   font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Nanum Gothic",system-ui,sans-serif}
+body{position:fixed;inset:0}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#shopGrid,#shopGrid *,.panel,.panel *{touch-action:pan-y}
+button{touch-action:manipulation}
 #stage{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;overflow:hidden;border-radius:6px;background:#ffeedd}
 #cv{position:absolute;left:0;top:0;width:960px;height:540px}
 button{font-family:inherit;font-weight:800;border:none;cursor:pointer;border-radius:14px;color:#4a382c;background:#fff;
@@ -23,7 +30,7 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #c9a988}
 button:disabled{opacity:.45;cursor:default}
 .hidden{display:none!important}
 /* HUD */
-#hud{position:absolute;left:0;top:0;width:960px;height:48px;display:flex;align-items:center;gap:10px;padding:0 10px;
+#hud{position:absolute;left:0;top:0;width:100%;height:48px;display:flex;align-items:center;gap:10px;padding:0 10px;
   background:linear-gradient(#7a4f37,#694330);color:#fff;font-weight:800;font-size:17px}
 #hud .chip{background:rgba(255,255,255,.16);border-radius:12px;padding:5px 11px;white-space:nowrap;display:flex;align-items:center;gap:6px}
 #hudName{font-size:16px}
@@ -57,6 +64,8 @@ button:disabled{opacity:.45;cursor:default}
 .big{background:#e0703a!important;color:#fff!important;box-shadow:0 4px 0 #9c4520!important}
 #saveInfo{margin-top:8px;color:#7a5a44;font-weight:700;font-size:14px}
 #howBtn{position:absolute;right:14px;top:14px;font-size:15px;padding:7px 12px}
+#fsBtn{position:absolute;left:140px;top:14px;font-size:15px;padding:7px 12px}
+#devTip{margin-top:6px;font-size:13px;color:#a07a5c;font-weight:700;text-align:center}
 #titleMusic{position:absolute;left:14px;top:14px;font-size:15px;padding:7px 12px}
 .modal{position:absolute;inset:0;background:rgba(40,25,15,.5);display:flex;align-items:center;justify-content:center}
 .panel{background:#fff8ef;border-radius:22px;padding:18px 22px;box-shadow:0 6px 0 #c9a988;color:#4a382c;max-height:520px;overflow:auto}
@@ -138,6 +147,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
 </style>
 </head>
 <body>
+<div id="safe"></div>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="hud" class="hidden">
@@ -155,7 +165,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
   <div id="toast"></div>
 
   <div id="title" class="screen">
-    <h1>콩콩 펫카페</h1>
+    <h1>콩이네카페</h1>
     <div class="sub">카페 주인이 될 친구를 골라 주세요</div>
     <div id="friends"></div>
     <div id="titleBtns">
@@ -163,8 +173,10 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
       <button id="newBtn" class="big">새 카페 열기</button>
     </div>
     <div id="saveInfo"></div>
+    <div id="devTip"></div>
     <button id="howBtn">❓ 게임 방법</button>
     <button id="titleMusic">🎵 배경음악</button>
+    <button id="fsBtn" class="hidden">⛶ 전체화면</button>
   </div>
 
   <div id="modal" class="modal hidden"><div class="panel" id="modalPanel"></div></div>
@@ -180,22 +192,41 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
 <script>
 'use strict';
 // ====================================================================
-//  콩콩 펫카페 : 동물 친구들과 카페를 키우는 타이쿤 게임 (외부 파일 없음)
+//  콩이네카페 : 동물 친구들과 카페를 키우는 타이쿤 게임 (외부 파일 없음)
 // ====================================================================
-const W = 960, H = 540;
+// 화면 비율에 맞춰 카페 크기(논리 좌표)를 바꿔요: 가로가 긴 폰은 넓게, 4:3 태블릿은 높게
+let W = 960, H = 540;
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), cx = cv.getContext('2d');
 let dpr = 1;
 let rotateDismissed = false;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+const standalone = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+function safeInsets() { const cs = getComputedStyle($('safe')); return ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(cs['padding' + k]) || 0); }
 function layout() {
-  const s = Math.min(innerWidth / W, innerHeight / H);
-  stage.style.transform = `translate(${(innerWidth - W * s) / 2}px,${(innerHeight - H * s) / 2}px) scale(${s})`;
+  const vv = window.visualViewport;
+  const vw = Math.round(vv ? vv.width : innerWidth), vh = Math.round(vv ? vv.height : innerHeight);
+  const [st, sr, sb, sl] = safeInsets();
+  const aw = Math.max(100, vw - sl - sr), ah = Math.max(100, vh - st - sb), ar = aw / ah;
+  if (ar >= 960 / 540) { W = Math.min(1200, Math.round(540 * ar)); H = 540; }
+  else { W = 960; H = Math.min(720, Math.round(960 / ar)); }
+  applyWorld();
+  const s = Math.min(aw / W, ah / H);
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  stage.style.transform = `translate(${sl + (aw - W * s) / 2}px,${st + (ah - H * s) / 2}px) scale(${s})`;
   dpr = Math.min(3, (window.devicePixelRatio || 1) * s);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  const portrait = innerHeight > innerWidth * 1.1 && innerWidth < 700;
+  const portrait = vh > vw && isTouch;
   $('rotate').style.display = portrait && !rotateDismissed ? 'flex' : 'none';
 }
 addEventListener('resize', layout);
+addEventListener('orientationchange', () => setTimeout(layout, 250));
+if (window.visualViewport) visualViewport.addEventListener('resize', layout);
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+addEventListener('contextmenu', e => e.preventDefault());
 $('rotateOk').onclick = () => { rotateDismissed = true; layout(); };
 
 const fmt = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '코인';
@@ -248,9 +279,25 @@ const MENU = {
 const STATIONS = { coffee: { name: '커피머신', y: 182 }, oven: { name: '오븐', y: 282 }, blender: { name: '블렌더', y: 382 } };
 const ST_X = 92, ST_IX = 188;           // 기계 위치, 직원이 서는 위치
 const TRASH = { x: 205, y: 515 };
+const COLX = [350, 550, 750], ROWY = [232, 357, 482];
 const MARKET = { x: 885, y: 470, ix: 848, iy: 500 };   // 재료 상점
 const DOOR = { x: 905, y: 168 };
-const TABLE_POS = [[350, 232], [550, 232], [750, 232], [350, 360], [550, 360], [750, 360], [350, 482], [550, 482], [750, 482]];
+const TABLE_POS = [];
+function applyWorld() {
+  COLX[0] = 350; COLX[1] = Math.round(350 + (W - 560) / 2); COLX[2] = W - 210;
+  ROWY[0] = 232; ROWY[2] = H - 58; ROWY[1] = Math.round((ROWY[0] + ROWY[2]) / 2);
+  TABLE_POS.length = 0;
+  for (const y of ROWY) for (const x of COLX) TABLE_POS.push([x, y]);
+  TRASH.x = 205; TRASH.y = H - 25;
+  MARKET.x = W - 75; MARKET.y = H - 70; MARKET.ix = W - 112; MARKET.iy = H - 40;
+  DOOR.x = W - 55; DOOR.y = 168;
+  // 게임 중에 화면이 바뀌면 앉아 있는 손님과 주인 위치를 맞춰요
+  if (typeof customers !== 'undefined' && S) {
+    for (const cu of customers) if (cu.st === 'think' || cu.st === 'wait' || cu.st === 'eat') { cu.x = TABLE_POS[cu.table][0] - 40; cu.y = TABLE_POS[cu.table][1] + 4; }
+    if (player) { player.x = clamp(player.x, 185, W - 25); player.y = clamp(player.y, 165, H - 12); player.tx = null; }
+    for (const w of staffs) { w.x = clamp(w.x, 185, W - 25); w.y = clamp(w.y, 165, H - 12); }
+  }
+}
 const LV = [null,
   { tables: 4, staff: 1, rent: 200, rate: 0, name: '작은 카페' },
   { tables: 6, staff: 2, rent: 450, rate: .35, name: '동네 인기 카페', cost: 900 },
@@ -498,10 +545,11 @@ function drawMarket(c) {
 }
 function drawInvBox(c) {
   c.save(); c.lineWidth = 2; c.strokeStyle = '#6b4330';
-  rr(c, 32, 416, 120, 108, 9); c.fillStyle = 'rgba(255,248,239,.92)'; c.fill(); c.stroke();
-  c.font = 'bold 12px sans-serif'; c.fillStyle = OUT; c.textAlign = 'center'; c.fillText('📦 내 재료', 92, 431);
+  const by = H - 124;
+  rr(c, 32, by, 120, 108, 9); c.fillStyle = 'rgba(255,248,239,.92)'; c.fill(); c.stroke();
+  c.font = 'bold 12px sans-serif'; c.fillStyle = OUT; c.textAlign = 'center'; c.fillText('📦 내 재료', 92, by + 15);
   ING_IDS.forEach((id, i) => {
-    const col = i % 2, row = Math.floor(i / 2), xx = 50 + col * 58, yy = 450 + row * 22;
+    const col = i % 2, row = Math.floor(i / 2), xx = 50 + col * 58, yy = by + 34 + row * 22;
     drawIng(c, id, xx, yy, .62);
     const n = S.inv[id] || 0;
     c.textAlign = 'left'; c.font = 'bold 13px sans-serif'; c.fillStyle = n ? OUT : '#d63b3b'; c.fillText('×' + n, xx + 10, yy + 5);
@@ -746,10 +794,10 @@ function setTarget(x, y) {
   if (x > MARKET.x - 60 && y > MARKET.y - 140 && y < MARKET.y + 20) { player.tx = MARKET.ix; player.ty = MARKET.iy; return; }
   if (Math.hypot(x - TRASH.x, y - TRASH.y) < 32) { player.tx = TRASH.x + 10; player.ty = TRASH.y - 18; return; }
   for (let i = 0; i < nTables(); i++) { const [tx, ty] = TABLE_POS[i]; if (x > tx - 75 && x < tx + 45 && y > ty - 75 && y < ty + 30) { player.tx = tx + 50; player.ty = ty + 8; return; } }
-  player.tx = clamp(x, 185, 935); player.ty = clamp(y, 165, 528);
+  player.tx = clamp(x, 185, W - 25); player.ty = clamp(y, 165, H - 12);
 }
 cv.addEventListener('pointerdown', e => { if (mode !== 'play') return; pointerDown = true; const [x, y] = toWorld(e); setTarget(x, y); try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
-cv.addEventListener('pointermove', e => { if (mode === 'play' && pointerDown) { const [x, y] = toWorld(e); player.tx = clamp(x, 185, 935); player.ty = clamp(y, 165, 528); } });
+cv.addEventListener('pointermove', e => { if (mode === 'play' && pointerDown) { const [x, y] = toWorld(e); player.tx = clamp(x, 185, W - 25); player.ty = clamp(y, 165, H - 12); } });
 cv.addEventListener('pointerup', e => { if (pointerDown && mode === 'play') { const [x, y] = toWorld(e); setTarget(x, y); } pointerDown = false; });
 cv.addEventListener('pointercancel', () => { pointerDown = false; });
 
@@ -865,7 +913,7 @@ function updatePlayer(dt) {
   } else if (player.tx != null) {
     if (moveTo(player, player.tx, player.ty, sp, dt)) player.tx = null;
   }
-  player.x = clamp(player.x, 185, 935); player.y = clamp(player.y, 165, 528);
+  player.x = clamp(player.x, 185, W - 25); player.y = clamp(player.y, 165, H - 12);
   player.moving = Math.hypot(player.x - ox, player.y - oy) > .2;
   if (player.moving) player.noOrderShown = false;
   interact(player, dt, !player.moving);
@@ -1177,7 +1225,7 @@ function drawBackground(c) {
   c.fillStyle = 'rgba(255,255,255,.45)';
   for (let x = 0; x < W; x += 36) c.fillRect(x, 48, 16, 110);
   // 창문
-  for (const wx of [430, 650]) {
+  for (const wx of [COLX[1] - 120, COLX[1] + 100]) {
     rr(c, wx - 55, 66, 110, 66, 10); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#a8724c'; c.stroke();
     const sky = c.createLinearGradient(0, 70, 0, 128); sky.addColorStop(0, '#9fd8ff'); sky.addColorStop(1, '#dff3ff');
     c.fillStyle = sky; c.fillRect(wx - 50, 71, 100, 56);
@@ -1194,10 +1242,12 @@ function drawBackground(c) {
     c.fillStyle = '#fff3d6'; c.textAlign = 'center'; c.fillText('☕ ' + nm, 250, 82);
   }
   // 문
+  c.save(); c.translate(W - 960, 0);
   rr(c, 868, 62, 72, 98, 8); c.fillStyle = '#b07a52'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#7a4f37'; c.stroke();
   rr(c, 880, 74, 48, 40, 6); c.fillStyle = '#cfeeff'; c.fill();
   c.fillStyle = '#ffd54a'; el(c, 926, 124, 4, 4); c.fill();
   c.font = 'bold 11px sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText('OPEN', 904, 148);
+  c.restore();
   // 바닥
   c.fillStyle = '#f1d3ab'; c.fillRect(0, 158, W, H - 158);
   c.strokeStyle = 'rgba(160,110,70,.18)'; c.lineWidth = 2;
@@ -1206,15 +1256,15 @@ function drawBackground(c) {
   // 장식
   if (S) {
     const o = S.owned;
-    if (o.d_rug) { c.fillStyle = 'rgba(255,170,190,.55)'; el(c, 550, 360, 150, 70); c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 4; c.setLineDash([10, 8]); el(c, 550, 360, 135, 60); c.stroke(); c.setLineDash([]); }
+    if (o.d_rug) { c.fillStyle = 'rgba(255,170,190,.55)'; el(c, COLX[1], ROWY[1], 150, 70); c.fill(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 4; c.setLineDash([10, 8]); el(c, COLX[1], ROWY[1], 135, 60); c.stroke(); c.setLineDash([]); }
     if (o.d_frame) {
-      for (const [fx, col] of [[560, '#ffd1dc'], [790, '#d7f0c8']]) {
+      for (const [fx, col] of [[COLX[1] + 10, '#ffd1dc'], [COLX[2] + 40, '#d7f0c8']]) {
         rr(c, fx - 22, 74, 44, 44, 4); c.fillStyle = '#c58a5a'; c.fill(); c.fillStyle = col; c.fillRect(fx - 16, 80, 32, 32);
-        c.font = `22px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(fx < 600 ? '🌷' : '☕', fx, 97); c.textBaseline = 'alphabetic';
+        c.font = `22px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(fx < COLX[2] ? '🌷' : '☕', fx, 97); c.textBaseline = 'alphabetic';
       }
     }
     if (o.d_lamp) {
-      for (const lx of [350, 550, 750]) {
+      for (const lx of COLX) {
         c.strokeStyle = OUT; c.lineWidth = 1.5; c.beginPath(); c.moveTo(lx, 48); c.lineTo(lx, 62); c.stroke();
         c.fillStyle = '#ffcf6b'; c.beginPath(); c.moveTo(lx - 12, 74); c.lineTo(lx + 12, 74); c.lineTo(lx + 6, 62); c.lineTo(lx - 6, 62); c.closePath(); c.fill(); c.stroke();
         const g = c.createRadialGradient(lx, 80, 2, lx, 80, 60); g.addColorStop(0, 'rgba(255,230,150,.55)'); g.addColorStop(1, 'rgba(255,230,150,0)');
@@ -1298,13 +1348,13 @@ function render() {
   drawBackground(c);
   // 카운터
   c.lineWidth = 3; c.strokeStyle = '#6b4330';
-  rr(c, 24, 140, 136, 390, 12); c.fillStyle = '#9b6544'; c.fill(); c.stroke();
-  rr(c, 32, 146, 120, 378, 9); c.fillStyle = '#b97b54'; c.fill();
+  rr(c, 24, 140, 136, H - 150, 12); c.fillStyle = '#9b6544'; c.fill(); c.stroke();
+  rr(c, 32, 146, 120, H - 162, 9); c.fillStyle = '#b97b54'; c.fill();
   const stations = S ? S.stations : ['coffee', 'oven'];
   for (const st of stations) drawStation(c, st, T, workers0().some(w => w.prep && w.prep.st === st));
   // 쓰레기통
   c.lineWidth = 2; c.strokeStyle = OUT; rr(c, TRASH.x - 14, TRASH.y - 26, 28, 28, 5); fs(c, '#8fa3b0'); rr(c, TRASH.x - 17, TRASH.y - 31, 34, 7, 3); fs(c, '#6d808c');
-  if (S && S.owned.d_plant) { drawPlant(c, 225, 182); drawPlant(c, 470, 182); }
+  if (S && S.owned.d_plant) { drawPlant(c, 225, 182); drawPlant(c, COLX[1] - 80, 182); }
   if (!S) return;
   drawInvBox(c);
   // y 순서로 그리기
@@ -1313,7 +1363,7 @@ function render() {
   for (const cu of customers) list.push({ y: cu.y + (cu.st === 'think' || cu.st === 'wait' || cu.st === 'eat' ? -1 : 0), f: () => drawCust(c, cu, T + cu.id, { angry: cu.angry, happy: cu.st === 'eat' && cu.happy }) });
   for (const w of staffs) list.push({ y: w.y, f: () => drawWorker(c, w, null, false) });
   list.push({ y: player.y, f: () => drawWorker(c, player, S.owner, true) });
-  if (S.owned.d_piano) list.push({ y: 300, f: () => drawPiano(c, 880, 300) });
+  if (S.owned.d_piano) { const py = Math.round((ROWY[0] + ROWY[1]) / 2) + 5; list.push({ y: py, f: () => drawPiano(c, W - 80, py) }); }
   list.push({ y: MARKET.y, f: () => drawMarket(c) });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   for (const cu of customers) if (cu.st === 'wait' || cu.st === 'think') drawBubble(c, cu);
@@ -1485,7 +1535,7 @@ function startGame(state) {
   if (!music.on) musicStart();
   toast(`${FR[S.owner].name}네 카페 ${ymd(S)}! 어서 오세요 ☕`, 2.5);
 }
-function startNew() { startGame(newState(selOwner)); openGuide(() => { mode = 'play'; }); }
+function startNew() { if (isTouch && fsOK && !isIOS) goFullscreen(); startGame(newState(selOwner)); openGuide(() => { mode = 'play'; }); }
 $('newBtn').onclick = () => {
   const sv = loadSave();
   if (sv) {
@@ -1495,7 +1545,7 @@ $('newBtn').onclick = () => {
     $('mNo').onclick = () => { hideModal(); mode = 'title'; };
   } else startNew();
 };
-$('contBtn').onclick = () => { const sv = loadSave(); if (sv) startGame(sv); };
+$('contBtn').onclick = () => { const sv = loadSave(); if (sv) { if (isTouch && fsOK && !isIOS) goFullscreen(); startGame(sv); } };
 $('shopBtn').onclick = () => { if (mode === 'play') openShop(); };
 $('pauseBtn').onclick = () => { if (mode === 'play') openPause(); };
 $('musicBtn').onclick = () => { if (mode === 'play') openMusic(); };
@@ -1504,7 +1554,7 @@ function openGuide(done) {
   const I = id => ico('i', id), M = id => ico('m', id);
   const rec = id => `<div class="gr">${MENU[id].rec.map(I).join('<b>+</b>')}<b>=</b>${M(id)}<span>${MENU[id].name}</span></div>`;
   const pages = [
-    `<h2>🐾 콩콩 펫카페에 어서 오세요!</h2>
+    `<h2>🐾 콩이네카페에 어서 오세요!</h2>
      <div class="gbig">${portrait(S ? S.owner : selOwner, 110)}</div>
      <p class="gc">내가 고른 친구가 카페 주인이에요.<br>손님에게 맛있는 음료와 디저트를 팔아 🪙코인을 모으고<br>작은 카페를 멋진 대형 카페로 키워 봐요!</p>`,
     `<h2>① 🧺 재료 사기</h2>
@@ -1539,6 +1589,16 @@ function openGuide(done) {
 }
 $('howBtn').onclick = () => openGuide(() => { mode = 'title'; });
 $('titleMusic').onclick = () => { openMusic(); };
+// 안드로이드·PC: 전체화면 + 가로 고정 / 아이폰: 홈 화면에 추가 안내
+const fsOK = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+function goFullscreen() {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req || document.fullscreenElement || document.webkitFullscreenElement) return;
+  try { const r = req.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); }).catch(() => { }); } catch (e) { }
+}
+if (fsOK && !standalone) { $('fsBtn').classList.remove('hidden'); $('fsBtn').onclick = goFullscreen; }
+if (isIOS && !standalone) $('devTip').textContent = '📱 아이폰·아이패드: 사파리 공유 버튼 → "홈 화면에 추가"를 하면 주소창 없이 전체 화면으로 할 수 있어요';
+else if (isTouch && !standalone && fsOK) $('devTip').textContent = '📱 ⛶ 전체화면을 누르면 화면이 더 넓어지고 가로로 고정돼요';
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { music.wasOn = music.on; musicStop(); if (mode === 'play') { save(); openPause(); } }
   else if (music.wasOn) musicStart();
