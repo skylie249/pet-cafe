@@ -121,6 +121,18 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
   font-weight:800;font-size:20px;text-align:center;gap:16px;z-index:9}
 #rotate button{font-size:17px;padding:10px 18px}
 .how{font-size:15.5px;max-width:620px}
+.guide{width:660px;min-height:330px}
+.guide .gc{text-align:center;font-size:16.5px;margin:8px 0}
+.guide .gbig{text-align:center}
+.guide .gr{display:flex;justify-content:center;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}
+.guide .gr img{width:42px;height:42px}
+.guide .gr b{font-size:20px;color:#e0703a}
+.guide .gr span{font-weight:800;margin-left:4px;font-size:16px}
+.guide .gi{display:flex;flex-direction:column;align-items:center;width:78px;text-align:center;line-height:1.2}
+.guide .gi small{font-size:12px;color:#7a5a44}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:4px}
+.dots i{width:9px;height:9px;border-radius:50%;background:#e6cdb2}
+.dots i.on{background:#e0703a}
 .how li{margin:5px 0;font-weight:700}
 .kbd{display:inline-block;background:#fff;border:2px solid #d9b99a;border-radius:6px;padding:0 6px;font-size:13px}
 </style>
@@ -1082,6 +1094,7 @@ function monthEnd() {
     toast(`${m}월 정산 완료! 월세·월급 -${fmt(fixed)}`, 2.6);
   }
   S.month++;
+  if (S.hint && !S.hintSet && S.year === 1 && S.month === 2) { S.hint = false; setTimeout(() => toast('💡 이제 재료 힌트 없이 해 볼까요? 쉬기(⏸)에서 다시 켤 수 있어요', 4), 2800); }
   if (S.month > 12) { yearEnd(); return; }
   save();
 }
@@ -1244,16 +1257,24 @@ function drawTable(c, i) {
   if (t.cust && t.cust.st === 'eat') drawItem(c, t.cust.order, x + 8, y - 30, .7);
 }
 function drawBubble(c, cu) {
-  const x = cu.x, y = cu.y - 78;
+  const hint = S.hint && cu.st === 'wait';
+  const rec = hint ? MENU[cu.order].rec : [];
+  const bw = Math.max(44, rec.length * 21 + 10), bh = hint ? 56 : 34;
+  const x = cu.x, y = cu.y - 78 - (hint ? 22 : 0), by = y - 22 + bh;
   c.lineWidth = 2; c.strokeStyle = OUT;
-  rr(c, x - 22, y - 22, 44, 34, 10); c.fillStyle = '#fff'; c.fill(); c.stroke();
-  c.beginPath(); c.moveTo(x - 5, y + 12); c.lineTo(x, y + 19); c.lineTo(x + 5, y + 12); c.fillStyle = '#fff'; c.fill();
+  rr(c, x - bw / 2, y - 22, bw, bh, 10); c.fillStyle = '#fff'; c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(x - 5, by); c.lineTo(x, by + 7); c.lineTo(x + 5, by); c.fillStyle = '#fff'; c.fill(); c.stroke();
+  c.fillStyle = '#fff'; c.fillRect(x - 4, by - 2, 8, 3);
   if (cu.st === 'think') { c.fillStyle = OUT; for (let i = 0; i < 3; i++) { el(c, x - 8 + i * 8, y - 5 + Math.sin(T * 6 + i) * 2, 2.4, 2.4); c.fill(); } return; }
   drawItem(c, cu.order, x, y - 4, .95);
+  if (hint) {
+    c.fillStyle = '#fff3e0'; rr(c, x - bw / 2 + 4, y + 11, bw - 8, 20, 7); c.fill();
+    rec.forEach((r, i) => drawIng(c, r, x - (rec.length - 1) * 10.5 + i * 21, y + 21, .62));
+  }
   const f = clamp(cu.pat / cu.patMax, 0, 1);
-  rr(c, x - 20, y + 15, 40, 6, 3); c.fillStyle = '#eee'; c.fill();
+  rr(c, x - 20, by + 4, 40, 6, 3); c.fillStyle = '#eee'; c.fill();
   c.fillStyle = f > .65 ? '#5cc25c' : f > .35 ? '#ffc53d' : '#ff5a5a';
-  if (f > 0) { rr(c, x - 20, y + 15, 40 * f, 6, 3); c.fill(); }
+  if (f > 0) { rr(c, x - 20, by + 4, 40 * f, 6, 3); c.fill(); }
 }
 function drawRing(c, x, y, f, col) {
   c.lineWidth = 6; c.strokeStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(x, y, 13, 0, Math.PI * 2); c.stroke();
@@ -1346,9 +1367,12 @@ function openPause() {
       <li>🖱️ 마우스/터치: 가고 싶은 곳을 누르면 걸어가요</li>
       <li>⌨️ 키보드: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 이동, 숫자 <span class="kbd">1</span>~<span class="kbd">7</span> 재료 넣기/사기, <span class="kbd">Space</span> 만들기, <span class="kbd">X</span> 비우기, <span class="kbd">B</span> 상점, <span class="kbd">Esc</span> 쉬기</li>
     </ul></div>
+    <div class="row"><button id="mGuide">📖 게임 설명</button><button id="mHint">${S.hint ? '💡 재료 힌트 켜짐' : '💡 재료 힌트 꺼짐'}</button></div>
     <div class="row"><button class="big" id="mOk">계속하기</button><button id="mSnd">${soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'}</button><button id="mHome">🏠 처음으로</button></div>
     <p style="text-align:center;font-size:13px;color:#a07a5c">처음으로 가도 카페는 저장돼요</p>`);
   $('mOk').onclick = () => { hideModal(); mode = 'play'; };
+  $('mGuide').onclick = () => openGuide(() => openPause());
+  $('mHint').onclick = () => { S.hint = !S.hint; S.hintSet = true; save(); $('mHint').textContent = S.hint ? '💡 재료 힌트 켜짐' : '💡 재료 힌트 꺼짐'; };
   $('mSnd').onclick = () => { soundOn = !soundOn; localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); $('mSnd').textContent = soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
   $('mHome').onclick = () => { save(); hideModal(); S = null; showTitle(); };
 }
@@ -1454,40 +1478,66 @@ function showTitle() {
 }
 function startGame(state) {
   S = state; S.mt = S.mt || 0;
+  if (S.hint === undefined) S.hint = months(S) < 1;
   resetWorld(); hudCache = {};
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
   mode = 'play'; updateHud();
   if (!music.on) musicStart();
   toast(`${FR[S.owner].name}네 카페 ${ymd(S)}! 어서 오세요 ☕`, 2.5);
 }
+function startNew() { startGame(newState(selOwner)); openGuide(() => { mode = 'play'; }); }
 $('newBtn').onclick = () => {
   const sv = loadSave();
   if (sv) {
     showModal(`<h2>새 카페를 열까요?</h2><p style="text-align:center">지금 저장된 ${FR[sv.owner].name}네 카페(${ymd(sv)})는 사라져요.</p>
       <div class="row"><button class="big" id="mOk">새로 열기</button><button id="mNo">취소</button></div>`);
-    $('mOk').onclick = () => { hideModal(); startGame(newState(selOwner)); };
+    $('mOk').onclick = () => { hideModal(); startNew(); };
     $('mNo').onclick = () => { hideModal(); mode = 'title'; };
-  } else startGame(newState(selOwner));
+  } else startNew();
 };
 $('contBtn').onclick = () => { const sv = loadSave(); if (sv) startGame(sv); };
 $('shopBtn').onclick = () => { if (mode === 'play') openShop(); };
 $('pauseBtn').onclick = () => { if (mode === 'play') openPause(); };
 $('musicBtn').onclick = () => { if (mode === 'play') openMusic(); };
-$('howBtn').onclick = () => {
-  showModal(`<h2>❓ 게임 방법</h2><div class="how"><ul>
-    <li>🐾 카페 주인 친구를 골라요. 친구마다 특별한 능력이 있어요.</li>
-    <li>🪙 100코인으로 시작해요. 오른쪽 아래 🧺재료 상점에 가서 원두·우유·밀가루 같은 재료를 사요.</li>
-    <li>☕ 왼쪽 기계 앞에 서면 창이 열려요. 레시피대로 재료를 넣고 [만들기]! (원두+우유=카페라떼)</li>
-    <li>💰 만든 음식을 들고 주문한 손님 테이블 옆으로 가면 코인을 받아요. 빨리 줄수록 팁도 받아요!</li>
-    <li>✨ 손님이 떠난 테이블은 옆에 서서 치워요. 지저분하면 별점이 내려가요.</li>
-    <li>📅 1분이 하루, 10일이 한 달이에요. 매달 월세와 월급을 내고, 12달마다 연말 정산을 해요.</li>
-    <li>🛒 상점에서 새 메뉴·테이블·설비·꾸미기를 사고, 코인을 모아 매장을 넓혀요.</li>
-    <li>🧑‍🍳 상점에서 종업원을 고용하면 스스로 만들고 서빙·청소해요. 코인으로 걸음·만들기·쟁반 실력을 키워요. (재료는 내가 채워 줘요)</li>
-    <li>😢 코인이 두 달 연속 모자라거나 별점이 0이 되면 카페가 문을 닫아요.</li>
-    <li>🎮 PC: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 또는 마우스, 재료는 숫자키 <span class="kbd">1</span>~<span class="kbd">7</span>, 만들기 <span class="kbd">Space</span> / 태블릿·폰: 터치</li>
-  </ul></div><div class="row"><button class="big" id="mOk">알겠어요!</button></div>`);
-  $('mOk').onclick = () => { hideModal(); mode = 'title'; };
-};
+// ---- 그림 설명서
+function openGuide(done) {
+  const I = id => ico('i', id), M = id => ico('m', id);
+  const rec = id => `<div class="gr">${MENU[id].rec.map(I).join('<b>+</b>')}<b>=</b>${M(id)}<span>${MENU[id].name}</span></div>`;
+  const pages = [
+    `<h2>🐾 콩콩 펫카페에 어서 오세요!</h2>
+     <div class="gbig">${portrait(S ? S.owner : selOwner, 110)}</div>
+     <p class="gc">내가 고른 친구가 카페 주인이에요.<br>손님에게 맛있는 음료와 디저트를 팔아 🪙코인을 모으고<br>작은 카페를 멋진 대형 카페로 키워 봐요!</p>`,
+    `<h2>① 🧺 재료 사기</h2>
+     <p class="gc">오른쪽 아래 <b>재료 상점</b>으로 걸어가면 창이 열려요.<br>코인으로 재료를 1개나 5개씩 사요.</p>
+     <div class="gr">${ING_IDS.map(id => `<div class="gi">${I(id)}<small>${INGS[id].name}<br>${INGS[id].price}코인</small></div>`).join('')}</div>
+     <p class="gc">시작할 때 100코인과 재료가 조금 있어요. 왼쪽 아래 📦<b>내 재료</b>에서 남은 개수를 봐요.</p>`,
+    `<h2>② ☕ 기계에서 만들기</h2>
+     <p class="gc">왼쪽 <b>커피머신</b>이나 <b>오븐</b> 앞에 서면 창이 열려요.<br>레시피대로 재료를 넣고 <b>[만들기]</b>를 눌러요!</p>
+     ${rec('americano')}${rec('latte')}${rec('cookie')}
+     <p class="gc">📖 레시피 버튼을 누르면 재료를 대신 넣어 줘요. 틀린 조합이면 재료를 돌려받아요.</p>`,
+    `<h2>③ 💰 서빙하고 치우기</h2>
+     <p class="gc">손님 머리 위 말풍선에 먹고 싶은 메뉴가 보여요.<br>처음 한 달은 💡 <b>필요한 재료</b>도 같이 보여 줘요.</p>
+     <div class="gr"><div class="gi" style="width:auto">${M('latte')}<small>주문</small></div><b>→</b><div class="gi" style="width:auto">${I('bean')}${I('milk')}<small>힌트 재료</small></div></div>
+     <p class="gc">만든 음식을 들고 손님 테이블 옆으로 가면 코인을 받아요.<br>초록 막대가 남았을 때 빨리 주면 💖<b>팁</b>도 받아요!<br>손님이 떠난 테이블은 옆에 서서 ✨치워 주세요.</p>`,
+    `<h2>④ 📅 정산하고 키우기</h2>
+     <p class="gc"><b>1분이 하루, 10일이 한 달</b>이에요.<br>매달 월세와 종업원 월급을 내고, 12달이 지나면 🎉<b>연말 정산</b>을 해요.</p>
+     <p class="gc">🛒 <b>상점</b>에서 새 메뉴·종업원·설비·꾸미기를 사고 매장을 넓혀요.<br>종업원은 재료만 있으면 스스로 만들고 서빙해요.</p>
+     <p class="gc" style="color:#d63b3b">😢 코인이 두 달 연속 모자라거나 별점이 0이 되면 문을 닫아요!</p>
+     <p class="gc" style="font-size:14px">🎮 PC: WASD·방향키·마우스, 숫자 1~7 재료, Space 만들기, B 상점, Esc 쉬기 · 태블릿/폰: 가고 싶은 곳 터치</p>`,
+  ];
+  let i = 0;
+  const show = () => {
+    showModal(`<div class="guide">${pages[i]}</div>
+      <div class="dots">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="row">${i ? '<button id="gPrev">◀ 이전</button>' : ''}${i < pages.length - 1 ? '<button class="big" id="gNext">다음 ▶</button><button id="gSkip">건너뛰기</button>' : '<button class="big" id="gNext">시작하기! ☕</button>'}</div>`);
+    if ($('gPrev')) $('gPrev').onclick = () => { i--; sfx.click(); show(); };
+    $('gNext').onclick = () => { sfx.click(); if (i < pages.length - 1) { i++; show(); } else finish(); };
+    if ($('gSkip')) $('gSkip').onclick = finish;
+  };
+  const finish = () => { hideModal(); if (done) done(); };
+  show();
+}
+$('howBtn').onclick = () => openGuide(() => { mode = 'title'; });
 $('titleMusic').onclick = () => { openMusic(); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { music.wasOn = music.on; musicStop(); if (mode === 'play') { save(); openPause(); } }
