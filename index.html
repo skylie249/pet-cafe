@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>콩이네카페</title>
+<title>나만의 카페</title>
 <meta name="description" content="귀여운 동물 친구들과 함께 카페를 키우는 타이쿤 게임">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#c8794a">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="콩이네카페">
+<meta name="apple-mobile-web-app-title" content="나만의 카페">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <style>
@@ -165,7 +165,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
   <div id="toast"></div>
 
   <div id="title" class="screen">
-    <h1>콩이네카페</h1>
+    <h1>나만의 카페</h1>
     <div class="sub">카페 주인이 될 친구를 골라 주세요</div>
     <div id="friends"></div>
     <div id="titleBtns">
@@ -192,7 +192,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
 <script>
 'use strict';
 // ====================================================================
-//  콩이네카페 : 동물 친구들과 카페를 키우는 타이쿤 게임 (외부 파일 없음)
+//  나만의 카페 : 동물 친구들과 카페를 키우는 타이쿤 게임 (외부 파일 없음)
 // ====================================================================
 // 화면 비율에 맞춰 카페 크기(논리 좌표)를 바꿔요: 가로가 긴 폰은 넓게, 4:3 태블릿은 높게
 let W = 960, H = 540;
@@ -1554,7 +1554,7 @@ function openGuide(done) {
   const I = id => ico('i', id), M = id => ico('m', id);
   const rec = id => `<div class="gr">${MENU[id].rec.map(I).join('<b>+</b>')}<b>=</b>${M(id)}<span>${MENU[id].name}</span></div>`;
   const pages = [
-    `<h2>🐾 콩이네카페에 어서 오세요!</h2>
+    `<h2>🐾 나만의 카페에 어서 오세요!</h2>
      <div class="gbig">${portrait(S ? S.owner : selOwner, 110)}</div>
      <p class="gc">내가 고른 친구가 카페 주인이에요.<br>손님에게 맛있는 음료와 디저트를 팔아 🪙코인을 모으고<br>작은 카페를 멋진 대형 카페로 키워 봐요!</p>`,
     `<h2>① 🧺 재료 사기</h2>

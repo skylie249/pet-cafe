@@ -1,6 +1,6 @@
 {
-  "name": "콩이네카페",
-  "short_name": "콩이네카페",
+  "name": "나만의 카페",
+  "short_name": "나만의카페",
   "description": "귀여운 동물 친구들과 함께 카페를 키우는 타이쿤 게임",
   "lang": "ko",
   "start_url": "./",
