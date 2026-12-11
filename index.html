@@ -35,10 +35,10 @@ button:disabled{opacity:.45;cursor:default}
 #monthBar i{display:block;height:100%;width:0;background:#9be07a}
 #hud .sp{flex:1}
 #hud button{padding:6px 12px;font-size:16px;box-shadow:0 3px 0 #3d271b}
-#warn{position:absolute;left:50%;top:54px;transform:translateX(-50%);background:#e5484d;color:#fff;font-weight:800;
+#warn{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);background:#e5484d;color:#fff;font-weight:800;
   padding:6px 16px;border-radius:12px;font-size:15px;box-shadow:0 3px 0 #9b2226;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.6}}
-#toast{position:absolute;left:50%;top:92px;transform:translateX(-50%);background:rgba(74,56,44,.92);color:#fff;font-weight:800;
+#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(74,56,44,.92);color:#fff;font-weight:800;
   padding:9px 18px;border-radius:14px;font-size:17px;pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;max-width:720px}
 #toast.on{opacity:1}
 /* screens & modals */
@@ -85,6 +85,34 @@ table.rep td:last-child{text-align:right}
 table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
 .grade{font-size:60px;font-weight:900;text-align:center;color:#e0703a;line-height:1}
 .pos{color:#2f8f46}.neg{color:#d63b3b}
+/* 기계 창 / 재료 상점 창 */
+#panel{position:absolute;left:172px;top:54px;width:690px;background:#fff8ef;border-radius:16px;box-shadow:0 4px 0 #c9a988,0 0 0 3px #e0703a;
+  padding:8px 12px;color:#4a382c;font-weight:800}
+#panel .pt{display:flex;align-items:center;gap:8px;font-size:17px}
+#panel .pt .sp{flex:1}
+#panel .hint{font-size:12.5px;color:#a07a5c}
+#panel .slots{display:flex;gap:6px;align-items:center}
+#panel .slot{width:44px;height:44px;border-radius:10px;background:#f1e3d3;border:2px dashed #c9a988;display:flex;align-items:center;justify-content:center}
+#panel .slot img{width:40px;height:40px}
+#panel .eq{font-size:20px}
+#panel .res{width:48px;height:48px;border-radius:12px;background:#fff;border:2px solid #e0703a;display:flex;align-items:center;justify-content:center;font-size:24px}
+#panel .res img{width:44px;height:44px}
+#panel button{font-size:15px;padding:7px 12px}
+#panel .ings{display:flex;gap:5px;margin-top:7px}
+#panel .ing{display:flex;flex-direction:column;align-items:center;padding:3px 4px;font-size:12px;flex:1;line-height:1.25}
+#panel .ing img{width:30px;height:30px}
+#panel .ing small{color:#a07a5c}
+#panel .ing.zero{opacity:.45}
+#panel .recs{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;align-items:center;font-size:13px}
+#panel .rec{font-size:12.5px;padding:3px 8px;display:flex;align-items:center;gap:1px;background:#fff3e0}
+#panel .rec img{width:22px;height:22px}
+#panel .rec.want{background:#ffd8a8;box-shadow:0 3px 0 #e0703a}
+#panel .orders{display:flex;gap:2px;align-items:center;font-size:13px}
+#panel .orders img{width:28px;height:28px}
+#panel .buyrow{display:flex;gap:6px;margin-top:7px}
+#panel .bi{flex:1;background:#fff;border-radius:12px;padding:5px 3px;text-align:center;box-shadow:0 3px 0 #e6cdb2;font-size:13px}
+#panel .bi img{width:34px;height:34px}
+#panel .bi button{width:100%;margin-top:3px;font-size:13px;padding:5px 2px;background:#c8f0b8;box-shadow:0 3px 0 #6fae5a}
 #rotate{position:fixed;inset:0;background:#6b4a36;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;
   font-weight:800;font-size:20px;text-align:center;gap:16px;z-index:9}
 #rotate button{font-size:17px;padding:10px 18px}
@@ -98,7 +126,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
   <canvas id="cv"></canvas>
   <div id="hud" class="hidden">
     <div class="chip" id="hudName">콩이네 카페</div>
-    <div class="chip" id="hudMoney">💰 0원</div>
+    <div class="chip" id="hudMoney">🪙 0코인</div>
     <div class="chip" id="hudDate"><span id="hudDateT">1년차 1월</span><div id="monthBar"><i></i></div></div>
     <div class="chip" id="hudStars">★★★☆☆</div>
     <div class="sp"></div>
@@ -106,6 +134,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
     <button id="pauseBtn">⏸</button>
   </div>
   <div id="warn" class="hidden">⚠️ 적자예요! 다음 정산까지 돈을 모으지 못하면 폐업해요</div>
+  <div id="panel" class="hidden"></div>
   <div id="toast"></div>
 
   <div id="title" class="screen">
@@ -151,7 +180,7 @@ function layout() {
 addEventListener('resize', layout);
 $('rotateOk').onclick = () => { rotateDismissed = true; layout(); };
 
-const fmt = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '원';
+const fmt = n => (n < 0 ? '-' : '') + Math.abs(Math.round(n)).toLocaleString('ko-KR') + '코인';
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -166,7 +195,7 @@ const FRIENDS = [
   { id: 'bori', name: '보리', kind: '고양이', perk: '걸음이 아주 빨라요', perkS: '이동 +20%' },
   { id: 'kkang', name: '깡총', kind: '레오파드 게코', perk: '손님들이 팁을 많이 줘요', perkS: '팁 2배' },
   { id: 'mung', name: '뭉게', kind: '강아지', perk: '음식을 빨리 만들어요', perkS: '만들기 25% 빨라요' },
-  { id: 'ddor', name: '또르', kind: '콘스네이크', perk: '알뜰하게 재료를 사요', perkS: '재료비 -40%' },
+  { id: 'ddor', name: '또르', kind: '콘스네이크', perk: '재료 상점에서 덤을 받아요', perkS: '5개 사면 1개 더' },
 ];
 const FR = Object.fromEntries(FRIENDS.map(f => [f.id, f]));
 const PAL = {
@@ -176,58 +205,66 @@ const PAL = {
   mung: { body: '#ffffff', belly: '#fff', ear: '#f0dcc6' },
   ddor: { body: '#f38b4f', belly: '#ffe1c2', spot: '#c8452c' },
 };
-const MENU = {
-  americano: { name: '아메리카노', price: 3000, st: 'coffee', t: 1.6 },
-  latte: { name: '카페라떼', price: 4000, st: 'coffee', t: 2.0 },
-  cookie: { name: '초코쿠키', price: 2500, st: 'case', t: 0.8 },
-  cake: { name: '딸기케이크', price: 5500, st: 'case', t: 1.0 },
-  greentea: { name: '녹차라떼', price: 4500, st: 'coffee', t: 2.0 },
-  macaron: { name: '마카롱', price: 3500, st: 'case', t: 0.8 },
-  smoothie: { name: '딸기스무디', price: 5000, st: 'blender', t: 2.4 },
-  croissant: { name: '크루아상', price: 4000, st: 'oven', t: 2.6 },
+// 재료: 맵의 재료 상점에서 코인으로 사요
+const INGS = {
+  bean: { name: '원두', price: 2 },
+  milk: { name: '우유', price: 1 },
+  flour: { name: '밀가루', price: 1 },
+  choco: { name: '초콜릿', price: 2 },
+  berry: { name: '딸기', price: 2 },
+  matcha: { name: '녹차가루', price: 2 },
+  butter: { name: '버터', price: 2 },
 };
-const STATIONS = { coffee: { name: '커피머신', y: 178 }, case: { name: '디저트 진열장', y: 268 }, blender: { name: '블렌더', y: 358 }, oven: { name: '오븐', y: 448 } };
+const ING_IDS = Object.keys(INGS);
+// 메뉴: 기계에 재료를 조합해서 만들어요
+const MENU = {
+  americano: { name: '아메리카노', price: 6, st: 'coffee', t: 1.6, rec: ['bean'] },
+  latte: { name: '카페라떼', price: 9, st: 'coffee', t: 2.0, rec: ['bean', 'milk'] },
+  cookie: { name: '초코쿠키', price: 7, st: 'oven', t: 1.8, rec: ['flour', 'choco'] },
+  croissant: { name: '크루아상', price: 8, st: 'oven', t: 2.2, rec: ['flour', 'butter'] },
+  greentea: { name: '녹차라떼', price: 10, st: 'coffee', t: 2.0, rec: ['matcha', 'milk'] },
+  cake: { name: '딸기케이크', price: 14, st: 'oven', t: 2.6, rec: ['flour', 'milk', 'berry'] },
+  macaron: { name: '마카롱', price: 13, st: 'oven', t: 2.2, rec: ['flour', 'berry', 'butter'] },
+  smoothie: { name: '딸기스무디', price: 11, st: 'blender', t: 2.2, rec: ['berry', 'milk'] },
+};
+const STATIONS = { coffee: { name: '커피머신', y: 182 }, oven: { name: '오븐', y: 282 }, blender: { name: '블렌더', y: 382 } };
 const ST_X = 92, ST_IX = 188;           // 기계 위치, 직원이 서는 위치
 const TRASH = { x: 205, y: 515 };
+const MARKET = { x: 885, y: 470, ix: 848, iy: 500 };   // 재료 상점
 const DOOR = { x: 905, y: 168 };
 const TABLE_POS = [[350, 232], [550, 232], [750, 232], [350, 360], [550, 360], [750, 360], [350, 482], [550, 482], [750, 482]];
 const LV = [null,
-  { tables: 4, staff: 1, rent: 150000, rate: 0, name: '작은 카페' },
-  { tables: 6, staff: 2, rent: 350000, rate: .35, name: '동네 인기 카페', cost: 200000 },
-  { tables: 9, staff: 4, rent: 700000, rate: .75, name: '대형 카페', cost: 600000 }];
-const WAGE = 100000;                    // 직원 한 달 월급
+  { tables: 4, staff: 1, rent: 200, rate: 0, name: '작은 카페' },
+  { tables: 6, staff: 2, rent: 450, rate: .35, name: '동네 인기 카페', cost: 900 },
+  { tables: 9, staff: 4, rent: 900, rate: .75, name: '대형 카페', cost: 2500 }];
+const WAGE = 150;                    // 직원 한 달 월급
 const DAY_SEC = 60;                     // 1분 = 하루
 const DAYS = 10;                        // 10일 = 한 달 (월세·월급은 매달 정산)
-const ING_RATE = .25;                   // 재료비 = 가격의 25%
 const MENU_SHOP = [
-  { menu: 'cake', cost: 15000, lv: 1 },
-  { menu: 'greentea', cost: 20000, lv: 1 },
-  { menu: 'macaron', cost: 25000, lv: 2 },
-  { menu: 'smoothie', cost: 40000, lv: 2, station: 'blender', extra: '블렌더 설치 포함' },
-  { menu: 'croissant', cost: 60000, lv: 2, station: 'oven', extra: '오븐 설치 포함' },
+  { menu: 'croissant', cost: 40, lv: 1 },
+  { menu: 'greentea', cost: 60, lv: 1 },
+  { menu: 'cake', cost: 90, lv: 1 },
+  { menu: 'smoothie', cost: 150, lv: 2, station: 'blender', extra: '블렌더 설치 포함' },
+  { menu: 'macaron', cost: 200, lv: 2 },
 ];
 const TOOLS = [
-  { id: 'u_machine', name: '빠른 커피머신', d: '커피 만들기가 30% 빨라져요', cost: 30000, ic: '⚡' },
-  { id: 'u_shoes', name: '푹신 운동화', d: '주인 걸음이 25% 빨라져요', cost: 15000, ic: '👟' },
-  { id: 'u_tray', name: '큰 쟁반', d: '한 번에 3개까지 들 수 있어요', cost: 25000, ic: '🍽️' },
-  { id: 'u_bell', name: '반가운 종소리', d: '손님이 10% 더 자주 와요', cost: 20000, ic: '🔔' },
+  { id: 'u_machine', name: '빠른 커피머신', d: '음료 만들기가 30% 빨라져요', cost: 120, ic: '⚡' },
+  { id: 'u_shoes', name: '푹신 운동화', d: '주인 걸음이 25% 빨라져요', cost: 60, ic: '👟' },
+  { id: 'u_tray', name: '큰 쟁반', d: '한 번에 3개까지 들 수 있어요', cost: 100, ic: '🍽️' },
+  { id: 'u_bell', name: '반가운 종소리', d: '손님이 10% 더 자주 와요', cost: 80, ic: '🔔' },
 ];
 const DECOS = [
-  { id: 'd_plant', name: '초록 화분', cost: 6000, lv: 1, ic: '🪴' },
-  { id: 'd_frame', name: '귀여운 액자', cost: 9000, lv: 1, ic: '🖼️' },
-  { id: 'd_lamp', name: '따뜻한 조명', cost: 14000, lv: 1, ic: '💡' },
-  { id: 'd_rug', name: '폭신 러그', cost: 18000, lv: 2, ic: '🧶' },
-  { id: 'd_fish', name: '어항', cost: 30000, lv: 2, ic: '🐠' },
-  { id: 'd_piano', name: '작은 피아노', cost: 50000, lv: 3, ic: '🎹' },
+  { id: 'd_plant', name: '초록 화분', cost: 25, lv: 1, ic: '🪴' },
+  { id: 'd_frame', name: '귀여운 액자', cost: 40, lv: 1, ic: '🖼️' },
+  { id: 'd_lamp', name: '따뜻한 조명', cost: 60, lv: 1, ic: '💡' },
+  { id: 'd_rug', name: '폭신 러그', cost: 90, lv: 2, ic: '🧶' },
+  { id: 'd_fish', name: '어항', cost: 150, lv: 2, ic: '🐠' },
+  { id: 'd_piano', name: '작은 피아노', cost: 300, lv: 3, ic: '🎹' },
 ];
-const CUST = [
-  { k: 'hamster', body: '#f6cf98', belly: '#fff6e6', ear: 'round' },
-  { k: 'rabbit', body: '#fbf6f2', belly: '#fff', ear: 'long', inner: '#ffc4d0' },
-  { k: 'bear', body: '#c99d6f', belly: '#efd8bb', ear: 'round' },
-  { k: 'penguin', body: '#55657d', belly: '#ffffff', ear: 'none', beak: '#ffb13b' },
-  { k: 'duck', body: '#ffe46e', belly: '#fff6c4', ear: 'none', beak: '#ff9a3b' },
-  { k: 'mouse', body: '#d4d6dc', belly: '#f6f6f8', ear: 'big', inner: '#ffc4d0' },
-];
+// 손님: 사람 이모티콘
+const PEOPLE = ['👩', '👨', '👧', '👦', '👵', '👴', '🧑', '👱‍♀️', '👩‍🦰', '🧔', '👱', '👩‍🦱', '👨‍🦳', '🧒'];
+const SHIRTS = ['#ff9db5', '#7ec8ff', '#ffd54a', '#9be07a', '#c7a0ff', '#ffb36b'];
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
 // -------------------------------------------------------------- 그리기: 얼굴/친구
 function face(c, x, y, t, sc, opt) {
@@ -325,27 +362,27 @@ function drawSnake(c, t, moving, opt) {
   face(c, 2 + w * .5, -35, t, .85, { seed: 3, happy: opt.happy });
   if (Math.sin(t * 3) > .93) { c.strokeStyle = '#e5484d'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(2 + w * .5, -26); c.lineTo(2 + w * .5, -22); c.lineTo(0 + w * .5, -20); c.moveTo(2 + w * .5, -22); c.lineTo(4 + w * .5, -20); c.stroke(); c.strokeStyle = OUT; }
 }
-function drawCust(c, ty, x, y, t, moving, dir, opt) {
+function drawCust(c, cu, t, opt) {
   opt = opt || {};
-  const P = CUST[ty];
-  c.save(); c.translate(x, y); c.scale(.92, .92);
-  c.fillStyle = 'rgba(70,45,25,.16)'; el(c, 0, 0, 16, 5); c.fill();
-  const bob = moving ? Math.abs(Math.sin(t * 11)) * 3 : 0;
-  const step = moving ? Math.sin(t * 11) * 3 : 0;
-  c.scale(dir || 1, 1); c.translate(0, -bob);
+  const x = cu.x, y = cu.y, moving = cu.moving, seated = cu.st === 'wait' || cu.st === 'eat' || cu.st === 'think';
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(70,45,25,.16)'; el(c, 0, 0, 15, 5); c.fill();
+  const bob = moving ? Math.abs(Math.sin(t * 11)) * 3 : 0, step = moving ? Math.sin(t * 11) * 4 : 0;
+  c.translate(0, -bob);
   c.lineWidth = 2; c.strokeStyle = OUT; c.lineJoin = 'round';
-  el(c, -6, -3 - Math.max(0, step), 5, 4); fs(c, P.beak || P.body);
-  el(c, 6, -3 - Math.max(0, -step), 5, 4); fs(c, P.beak || P.body);
-  el(c, 0, -14, 13, 12); fs(c, P.body);
-  c.fillStyle = P.belly; el(c, 0, -12, 8, 7.5); c.fill();
-  el(c, -12, -15, 4, 5); fs(c, P.body); el(c, 12, -15, 4, 5); fs(c, P.body);
-  if (P.ear === 'long') for (const sx of [-1, 1]) { el(c, sx * 7, -56, 5, 13, sx * .15); fs(c, P.body); c.fillStyle = P.inner; el(c, sx * 7, -55, 2.4, 9, sx * .15); c.fill(); }
-  if (P.ear === 'round') for (const sx of [-1, 1]) { el(c, sx * 14, -47, 6, 6); fs(c, P.body); }
-  if (P.ear === 'big') for (const sx of [-1, 1]) { el(c, sx * 16, -46, 9, 9); fs(c, P.body); c.fillStyle = P.inner; el(c, sx * 16, -46, 5, 5); c.fill(); }
-  el(c, 0, -34, 18, 15.5); fs(c, P.body);
-  if (P.k === 'penguin') { c.fillStyle = '#fff'; el(c, 0, -31, 13, 10); c.fill(); }
-  if (P.k === 'duck') { c.fillStyle = P.body; el(c, 0, -51, 3, 4); c.fill(); }
-  face(c, 0, -33, t, .95, { seed: ty * 1.3, beak: P.beak, angry: opt.angry, happy: opt.happy });
+  // 다리
+  c.fillStyle = '#5a6b85';
+  if (seated) { rr(c, -9, -9, 18, 7, 3); c.fill(); c.stroke(); }
+  else { rr(c, -8, -12 - Math.max(0, step), 7, 12, 3); c.fill(); c.stroke(); rr(c, 1, -12 - Math.max(0, -step), 7, 12, 3); c.fill(); c.stroke(); }
+  // 몸(옷)
+  rr(c, -12, -32, 24, 23, 9); fs(c, SHIRTS[cu.id % SHIRTS.length]);
+  el(c, -13, -22, 4, 6); fs(c, '#ffd9b8'); el(c, 13, -22, 4, 6); fs(c, '#ffd9b8');
+  // 얼굴: 이모티콘
+  c.font = `30px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.save(); if ((cu.dir || 1) < 0) c.scale(-1, 1); c.fillText(PEOPLE[cu.ty], 0, -46); c.restore();
+  if (opt.angry) { c.font = `18px ${EMOJI_FONT}`; c.fillText('💢', 14, -62); }
+  if (opt.happy) { c.font = `16px ${EMOJI_FONT}`; c.fillText('💕', 15, -62 - Math.abs(Math.sin(t * 3)) * 4); }
+  c.textBaseline = 'alphabetic';
   c.restore();
 }
 
@@ -379,6 +416,68 @@ function drawItem(c, id, x, y, s) {
       c.beginPath(); c.moveTo(-12, 4); c.quadraticCurveTo(-8, -10, 0, -9); c.quadraticCurveTo(8, -10, 12, 4); c.quadraticCurveTo(6, 0, 0, 1); c.quadraticCurveTo(-6, 0, -12, 4); fs(c, '#f0ad4e');
       c.beginPath(); c.moveTo(-5, -7); c.lineTo(-3, 0); c.moveTo(5, -7); c.lineTo(3, 0); c.stroke(); break;
   }
+  c.restore();
+}
+function drawIng(c, id, x, y, s) {
+  c.save(); c.translate(x, y); c.scale(s || 1, s || 1);
+  c.lineWidth = 1.6; c.strokeStyle = OUT; c.lineJoin = 'round';
+  switch (id) {
+    case 'bean':
+      for (const [a, b, r] of [[-5, 1, -.5], [5, -1, .5]]) { el(c, a, b, 6, 8.5, r); fs(c, '#7a4a2a'); c.beginPath(); c.moveTo(a - 1.5 * Math.sign(a), b - 6); c.quadraticCurveTo(a + 2 * Math.sign(a), b, a - 1.5 * Math.sign(a), b + 6); c.stroke(); }
+      break;
+    case 'milk':
+      c.beginPath(); c.moveTo(-8, -4); c.lineTo(0, -12); c.lineTo(8, -4); c.closePath(); fs(c, '#7ec8ff');
+      rr(c, -8, -4, 16, 16, 2); fs(c, '#fff'); c.fillStyle = '#7ec8ff'; c.fillRect(-6, 2, 12, 5); break;
+    case 'flour':
+      c.beginPath(); c.moveTo(-9, 11); c.quadraticCurveTo(-12, -2, -6, -7); c.lineTo(6, -7); c.quadraticCurveTo(12, -2, 9, 11); c.closePath(); fs(c, '#f3e3c3');
+      c.beginPath(); c.moveTo(-6, -7); c.lineTo(-4, -12); c.lineTo(4, -12); c.lineTo(6, -7); fs(c, '#f3e3c3');
+      c.fillStyle = '#d9a560'; el(c, 0, 3, 4, 4); c.fill(); break;
+    case 'choco':
+      rr(c, -9, -11, 18, 22, 3); fs(c, '#6b3a22'); c.strokeStyle = '#4a2716';
+      c.beginPath(); c.moveTo(0, -10); c.lineTo(0, 10); c.moveTo(-8, -3.5); c.lineTo(8, -3.5); c.moveTo(-8, 3.5); c.lineTo(8, 3.5); c.stroke(); break;
+    case 'berry':
+      c.beginPath(); c.moveTo(0, 11); c.bezierCurveTo(-13, 2, -10, -9, 0, -6); c.bezierCurveTo(10, -9, 13, 2, 0, 11); fs(c, '#ec3b52');
+      c.fillStyle = '#ffe08a'; for (const [a, b] of [[-4, -1], [3, -2], [0, 4], [-2, 2], [4, 3]]) { el(c, a, b, .9, 1.2); c.fill(); }
+      c.fillStyle = '#4caf50'; for (const r of [-.8, 0, .8]) { el(c, Math.sin(r) * 4, -8, 2, 4.5, r); c.fill(); } break;
+    case 'matcha':
+      c.beginPath(); c.moveTo(-10, -2); c.lineTo(10, -2); c.quadraticCurveTo(9, 10, 0, 10); c.quadraticCurveTo(-9, 10, -10, -2); fs(c, '#efe1cf');
+      el(c, 0, -3, 9, 4); fs(c, '#7cbf4e'); c.fillStyle = '#5a9a35'; el(c, 2, -9, 3, 5, .6); c.fill(); break;
+    case 'butter':
+      c.beginPath(); c.moveTo(-10, -2); c.lineTo(4, -9); c.lineTo(12, -5); c.lineTo(-2, 2); c.closePath(); fs(c, '#fff3a8');
+      c.beginPath(); c.moveTo(-10, -2); c.lineTo(-2, 2); c.lineTo(-2, 10); c.lineTo(-10, 6); c.closePath(); fs(c, '#ffe066');
+      c.beginPath(); c.moveTo(-2, 2); c.lineTo(12, -5); c.lineTo(12, 3); c.lineTo(-2, 10); c.closePath(); fs(c, '#ffd23f'); break;
+  }
+  c.restore();
+}
+function drawMarket(c) {
+  const x = MARKET.x, y = MARKET.y;
+  c.save(); c.lineWidth = 2; c.strokeStyle = OUT; c.lineJoin = 'round';
+  c.fillStyle = 'rgba(70,45,25,.15)'; el(c, x, y + 4, 52, 9); c.fill();
+  c.fillStyle = '#a8724c'; c.fillRect(x - 46, y - 92, 6, 92); c.fillRect(x + 40, y - 92, 6, 92);
+  // 지붕(줄무늬 차양)
+  for (let i = 0; i < 6; i++) { c.beginPath(); c.rect(x - 54 + i * 18, y - 112, 18, 26); c.fillStyle = i % 2 ? '#fff' : '#5cb85c'; c.fill(); }
+  c.beginPath(); c.rect(x - 54, y - 112, 108, 26); c.stroke();
+  for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x - 45 + i * 18, y - 86, 9, 0, Math.PI); c.fillStyle = i % 2 ? '#fff' : '#5cb85c'; c.fill(); c.stroke(); }
+  // 진열대
+  rr(c, -0 + x - 52, y - 40, 104, 40, 6); fs(c, '#d9a066');
+  c.fillStyle = '#c28650'; c.fillRect(x - 48, y - 20, 96, 3);
+  drawIng(c, 'berry', x - 32, y - 46, .9); drawIng(c, 'milk', x - 10, y - 48, .9); drawIng(c, 'bean', x + 12, y - 44, .8); drawIng(c, 'butter', x + 34, y - 44, .8);
+  drawIng(c, 'flour', x - 26, y - 8, .7); drawIng(c, 'choco', x, y - 8, .6); drawIng(c, 'matcha', x + 26, y - 8, .7);
+  // 간판
+  rr(c, x - 38, y - 136, 76, 22, 8); fs(c, '#fff8ef');
+  c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#3a8a3a'; c.fillText('🧺 재료 상점', x, y - 120);
+  c.restore();
+}
+function drawInvBox(c) {
+  c.save(); c.lineWidth = 2; c.strokeStyle = '#6b4330';
+  rr(c, 32, 416, 120, 108, 9); c.fillStyle = 'rgba(255,248,239,.92)'; c.fill(); c.stroke();
+  c.font = 'bold 12px sans-serif'; c.fillStyle = OUT; c.textAlign = 'center'; c.fillText('📦 내 재료', 92, 431);
+  ING_IDS.forEach((id, i) => {
+    const col = i % 2, row = Math.floor(i / 2), xx = 50 + col * 58, yy = 450 + row * 22;
+    drawIng(c, id, xx, yy, .62);
+    const n = S.inv[id] || 0;
+    c.textAlign = 'left'; c.font = 'bold 13px sans-serif'; c.fillStyle = n ? OUT : '#d63b3b'; c.fillText('×' + n, xx + 10, yy + 5);
+  });
   c.restore();
 }
 function drawStation(c, st, t, busy) {
@@ -425,22 +524,23 @@ const SAVE_KEY = 'petCafe.save', BEST_KEY = 'petCafe.best', SOUND_KEY = 'petCafe
 
 function newState(owner) {
   return {
-    v: 2, owner, money: 100000, year: 1, month: 1, day: 1, mt: 0, today: 0, rep: 3, level: 1, tables: 3,
-    menu: ['americano', 'latte', 'cookie'], stations: ['coffee', 'case'], owned: {}, staff: [],
+    v: 3, owner, money: 100, inv: { bean: 3, milk: 2, flour: 2, choco: 2 }, year: 1, month: 1, day: 1, mt: 0, today: 0, rep: 3, level: 1, tables: 3,
+    menu: ['americano', 'latte', 'cookie'], stations: ['coffee', 'oven'], owned: {}, staff: [],
     warn: false, spawnT: 2, yr: { rev: 0, ing: 0, fixed: 0, served: 0, angry: 0 }, total: 0, tut: 0,
   };
 }
 function save() { if (S) try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 2 ? s : null; } catch (e) { return null; } }
+function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 3 ? s : null; } catch (e) { return null; } }
 function getBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || null; } catch (e) { return null; } }
 function months(s) { return (s.year - 1) * 12 + s.month - 1; }
 function ymd(s) { return `${s.year}년차 ${s.month}월 ${s.day}일`; }
 
 function resetWorld() {
-  player = { x: 260, y: 330, dir: 1, moving: false, hands: [], prep: null, act: null, tx: null, ty: null, isPlayer: true };
+  panelKind = null; $('panel').classList.add('hidden');
+  player = { x: 260, y: 330, dir: 1, moving: false, hands: [], slots: [], prep: null, act: null, tx: null, ty: null, isPlayer: true };
   customers = []; floats = [];
   tables = TABLE_POS.map(() => ({ dirty: false, dirtyT: 0, cust: null, claim: null }));
-  staffs = S.staff.map((id, i) => makeStaff(id, i));
+  staffs = []; S.staff = [];
 }
 function makeStaff(id, i) { return { id, x: 230 + i * 20, y: 200 + i * 70, dir: 1, moving: false, hands: [], prep: null, act: null, task: null, home: i }; }
 const workers = () => [player, ...staffs];
@@ -473,6 +573,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (mode === 'play') {
+    if (panelKey(k)) { e.preventDefault(); return; }
     if (k === 'b') openShop();
     if (k === 'escape' || k === 'p') openPause();
   } else if (k === 'escape' && !$('shop').classList.contains('hidden')) closeShop();
@@ -484,6 +585,7 @@ function toWorld(e) { const r = cv.getBoundingClientRect(); return [(e.clientX -
 function setTarget(x, y) {
   // 누른 곳 근처의 기계/테이블/쓰레기통으로 이동
   for (const st of S.stations) { const sy = STATIONS[st].y; if (x < 170 && Math.abs(y - (sy - 18)) < 46) { player.tx = ST_IX; player.ty = sy + 6; return; } }
+  if (x > MARKET.x - 60 && y > MARKET.y - 140 && y < MARKET.y + 20) { player.tx = MARKET.ix; player.ty = MARKET.iy; return; }
   if (Math.hypot(x - TRASH.x, y - TRASH.y) < 32) { player.tx = TRASH.x + 10; player.ty = TRASH.y - 18; return; }
   for (let i = 0; i < nTables(); i++) { const [tx, ty] = TABLE_POS[i]; if (x > tx - 75 && x < tx + 45 && y > ty - 75 && y < ty + 30) { player.tx = tx + 50; player.ty = ty + 8; return; } }
   player.tx = clamp(x, 185, 935); player.ty = clamp(y, 165, 528);
@@ -510,12 +612,20 @@ function needCounts() {
 function pickType(st) {
   const n = needCounts();
   const waiting = customers.filter(cu => cu.st === 'wait' && MENU[cu.order].st === st).sort((a, b) => a.pat - b.pat);
-  for (const cu of waiting) if (n[cu.order] > 0) return cu.order;
+  for (const cu of waiting) if (n[cu.order] > 0 && hasIngs(MENU[cu.order].rec)) return cu.order;
+  return null;
+}
+function hasIngs(rec) { const need = {}; for (const r of rec) need[r] = (need[r] || 0) + 1; return Object.keys(need).every(k => (S.inv[k] || 0) >= need[k]); }
+function useIngs(rec) { for (const r of rec) S.inv[r]--; }
+function giveIngs(rec) { for (const r of rec) S.inv[r] = (S.inv[r] || 0) + 1; }
+function recipeOf(slots) {
+  const key = slots.slice().sort().join('+');
+  for (const id in MENU) if (MENU[id].rec.slice().sort().join('+') === key) return id;
   return null;
 }
 function prepTime(type, w) {
   let t = MENU[type].t;
-  if (MENU[type].st === 'coffee' && S.owned.u_machine) t *= .7;
+  if (S.owned.u_machine) t *= .7;
   if (w.isPlayer && S.owner === 'mung') t *= .75;
   if (!w.isPlayer) t *= 1.2;
   return t;
@@ -530,7 +640,7 @@ function serve(w, cu, idx) {
   const price = MENU[type].price;
   let tip = frac > .65 ? price * .2 : frac > .35 ? price * .1 : 0;
   if (S.owner === 'kkang') tip *= 2;
-  tip = Math.round(tip / 100) * 100;
+  tip = Math.round(tip);
   S.money += price + tip; S.yr.rev += price + tip; S.today += price + tip; S.yr.served++; S.total++;
   S.rep = clamp(S.rep + (frac > .65 ? .07 : frac > .35 ? .035 : .01), 0, 5);
   cu.st = 'eat'; cu.t = 3.5; cu.happy = frac > .35;
@@ -547,28 +657,25 @@ function interact(w, dt, stopped) {
       if (Math.hypot(w.x - (TABLE_POS[cu.table][0] + 20), w.y - TABLE_POS[cu.table][1]) < 85) { serve(w, cu, idx); w.act = null; return 'serve'; }
     }
   }
-  if (!stopped) { w.prep = null; w.act = null; return null; }
-  // 2) 기계 앞: 만들기
+  if (!stopped) { if (w.prep) { giveIngs(w.prep.rec); w.prep = null; } w.act = null; return null; }
+  // 2) 기계 앞: 만들기 (주인은 기계 창에서 재료를 골라 넣고, 직원은 알아서 만들어요)
   const st = stationAt(w);
   if (st) {
-    if (!w.prep && w.hands.length < capOf(w)) {
+    if (!w.isPlayer && !w.prep && w.hands.length < capOf(w)) {
       const type = pickType(st);
-      if (type) w.prep = { type, st, t: 0, dur: prepTime(type, w) };
-      else if (w.isPlayer && !w.noOrderShown) { w.noOrderShown = true; addFloat(w.x, w.y - 80, w.hands.length >= capOf(w) ? '손이 꽉 찼어요' : '주문이 없어요', '#a07a5c'); }
+      if (type) { useIngs(MENU[type].rec); w.prep = { type, st, t: 0, dur: prepTime(type, w), rec: MENU[type].rec.slice() }; }
     }
     if (w.prep) {
       w.prep.t += dt;
       if (w.prep.t >= w.prep.dur) {
         const type = w.prep.type; w.prep = null; w.hands.push(type);
-        const ing = MENU[type].price * ING_RATE * (S.owner === 'ddor' ? .6 : 1);
-        S.money -= ing; S.yr.ing += ing;
-        if (w.isPlayer) sfx.done();
+        if (w.isPlayer) { sfx.done(); addFloat(w.x, w.y - 96, MENU[type].name + ' 완성!', '#e0703a'); }
         return 'made';
       }
     }
     return 'station';
   }
-  w.prep = null;
+  if (w.prep) { giveIngs(w.prep.rec); w.prep = null; }
   // 3) 더러운 테이블 치우기
   const ti = tableNear(w);
   if (ti >= 0 && tables[ti].dirty && (tables[ti].claim == null || tables[ti].claim === w)) {
@@ -604,6 +711,105 @@ function updatePlayer(dt) {
   player.moving = Math.hypot(player.x - ox, player.y - oy) > .2;
   if (player.moving) player.noOrderShown = false;
   interact(player, dt, !player.moving);
+  updatePanel();
+}
+
+// ---- 기계 창 & 재료 상점 창
+let panelKind = null, panelSig = '';
+const icoCache = {};
+function ico(kind, id) {
+  const k = kind + id; if (icoCache[k]) return icoCache[k];
+  const c = document.createElement('canvas'); c.width = c.height = 80; const g = c.getContext('2d'); g.scale(2, 2);
+  if (kind === 'i') drawIng(g, id, 20, 21, 1.35); else drawItem(g, id, 20, 22, 1.3);
+  return icoCache[k] = `<img src="${c.toDataURL()}" alt="">`;
+}
+function nearMarket() { return Math.hypot(player.x - MARKET.ix, player.y - MARKET.iy) < 50; }
+function returnSlots() { if (player.slots && player.slots.length) { giveIngs(player.slots); player.slots = []; } }
+function updatePanel() {
+  let kind = null;
+  if (!player.moving) { const st = stationAt(player); if (st) kind = 'st:' + st; else if (nearMarket()) kind = 'market'; }
+  if (kind !== panelKind) {
+    if (panelKind && panelKind.startsWith('st:')) returnSlots();
+    panelKind = kind; panelSig = '';
+    $('panel').classList.toggle('hidden', !kind);
+  }
+  if (!kind) return;
+  const orders = customers.filter(c => c.st === 'wait').map(c => c.order);
+  const sig = kind + JSON.stringify(S.inv) + player.slots.join() + orders.join() + S.money + (player.prep ? player.prep.type : '') + player.hands.length;
+  if (sig === panelSig) return;
+  panelSig = sig;
+  if (kind === 'market') renderMarket(); else renderMachine(kind.slice(3), orders);
+}
+function renderMachine(st, orders) {
+  const sl = player.slots, max = 3;
+  const res = recipeOf(sl);
+  const mine = Object.keys(MENU).filter(id => MENU[id].st === st && S.menu.includes(id));
+  const want = orders.filter(o => MENU[o].st === st);
+  let slots = '';
+  for (let i = 0; i < max; i++) slots += `<div class="slot">${sl[i] ? ico('i', sl[i]) : ''}</div>`;
+  const resOk = res && MENU[res].st === st && S.menu.includes(res);
+  $('panel').innerHTML = `
+    <div class="pt">${st === 'coffee' ? '☕' : st === 'oven' ? '🔥' : '🍓'} ${STATIONS[st].name}
+      <div class="slots">${slots}<span class="eq">→</span><div class="res">${player.prep ? ico('m', player.prep.type) : resOk ? ico('m', res) : sl.length ? '❓' : ''}</div></div>
+      <button class="big" id="pMake" ${player.prep || !sl.length ? 'disabled' : ''}>만들기 <span class="kbd" style="color:#4a382c">Space</span></button>
+      <button id="pClear" ${!sl.length ? 'disabled' : ''}>비우기</button>
+      <div class="sp"></div>
+      <div class="orders">${want.length ? '주문 ' + want.map(o => ico('m', o)).join('') : '<span class="hint">이 기계 주문 없음</span>'}</div>
+    </div>
+    <div class="ings">${ING_IDS.map((id, i) => `<button class="ing ${S.inv[id] ? '' : 'zero'}" data-ing="${id}">${ico('i', id)}${INGS[id].name} ×${S.inv[id] || 0}<small>${i + 1}</small></button>`).join('')}</div>
+    <div class="recs">📖 레시피 ${mine.map(id => `<button class="rec ${want.includes(id) ? 'want' : ''}" data-rec="${id}">${MENU[id].rec.map(r => ico('i', r)).join('+')}=${ico('m', id)}${MENU[id].name}</button>`).join('')}</div>`;
+  $('panel').querySelectorAll('[data-ing]').forEach(b => b.onclick = () => addSlot(b.dataset.ing));
+  $('panel').querySelectorAll('[data-rec]').forEach(b => b.onclick = () => fillRecipe(b.dataset.rec));
+  $('pMake').onclick = makeNow; $('pClear').onclick = () => { returnSlots(); sfx.click(); };
+}
+function addSlot(id) {
+  if (!panelKind || !panelKind.startsWith('st:')) return;
+  if (player.slots.length >= 3) { addFloat(player.x, player.y - 96, '3개까지 넣을 수 있어요', '#a07a5c'); return; }
+  if (!(S.inv[id] > 0)) { addFloat(player.x, player.y - 96, INGS[id].name + '이(가) 없어요! 재료 상점에서 사요', '#d63b3b'); sfx.bad(); return; }
+  S.inv[id]--; player.slots.push(id); sfx.click();
+}
+function fillRecipe(id) {
+  returnSlots();
+  if (!hasIngs(MENU[id].rec)) {
+    const miss = MENU[id].rec.filter(r => !(S.inv[r] > 0)).map(r => INGS[r].name);
+    addFloat(player.x, player.y - 96, '모자라요: ' + [...new Set(miss)].join(', '), '#d63b3b'); sfx.bad(); return;
+  }
+  for (const r of MENU[id].rec) addSlot(r);
+}
+function makeNow() {
+  if (!panelKind || !panelKind.startsWith('st:') || player.prep || !player.slots.length) return;
+  const st = panelKind.slice(3);
+  if (player.hands.length >= capOf(player)) { addFloat(player.x, player.y - 96, '손이 꽉 찼어요!', '#d63b3b'); return; }
+  const res = recipeOf(player.slots);
+  if (!res || MENU[res].st !== st) { addFloat(player.x, player.y - 96, '이 조합으로는 안 만들어져요 🤔', '#d63b3b'); sfx.bad(); returnSlots(); return; }
+  if (!S.menu.includes(res)) { addFloat(player.x, player.y - 96, `${MENU[res].name}는 상점에서 배워야 해요`, '#d63b3b'); returnSlots(); return; }
+  player.prep = { type: res, st, t: 0, dur: prepTime(res, player), rec: player.slots.slice() };
+  player.slots = []; sfx.click();
+}
+function renderMarket() {
+  const bonus = S.owner === 'ddor';
+  $('panel').innerHTML = `
+    <div class="pt">🧺 재료 상점 <span class="hint">재료를 사서 기계에서 조합해요${bonus ? ' · 또르는 5개 사면 1개 덤!' : ''}</span><div class="sp"></div>🪙 ${fmt(S.money)}</div>
+    <div class="buyrow">${ING_IDS.map((id, i) => `<div class="bi">${ico('i', id)}<br>${INGS[id].name} <small>(${S.inv[id] || 0})</small><br>${INGS[id].price}코인
+      <button data-b="${id}" data-n="1" ${S.money < INGS[id].price ? 'disabled' : ''}>1개 <small>${i + 1}</small></button>
+      <button data-b="${id}" data-n="5" ${S.money < INGS[id].price * 5 ? 'disabled' : ''}>5개 ${INGS[id].price * 5}</button></div>`).join('')}</div>`;
+  $('panel').querySelectorAll('[data-b]').forEach(b => b.onclick = () => buyIng(b.dataset.b, +b.dataset.n));
+}
+function buyIng(id, n) {
+  const cost = INGS[id].price * n;
+  if (S.money < cost) { addFloat(player.x, player.y - 96, '코인이 모자라요', '#d63b3b'); sfx.bad(); return; }
+  S.money -= cost; S.yr.ing += cost;
+  const got = n + (S.owner === 'ddor' && n >= 5 ? 1 : 0);
+  S.inv[id] = (S.inv[id] || 0) + got; sfx.coin();
+  addFloat(player.x, player.y - 96, `${INGS[id].name} +${got}`, '#2f8f46');
+}
+function panelKey(k) {
+  if (!panelKind) return false;
+  const i = '1234567'.indexOf(k);
+  if (i >= 0 && k.length === 1) { if (panelKind === 'market') buyIng(ING_IDS[i], 1); else addSlot(ING_IDS[i]); return true; }
+  if (panelKind.startsWith('st:') && (k === ' ' || k === 'enter')) { makeNow(); return true; }
+  if (panelKind.startsWith('st:') && (k === 'backspace' || k === 'x')) { returnSlots(); return true; }
+  return false;
 }
 
 function updateStaff(w, dt) {
@@ -622,7 +828,7 @@ function updateStaff(w, dt) {
       if (di >= 0) { w.task = { k: 'clean', i: di }; tables[di].claim = w; }
       else {
         const n = needCounts();
-        const cu = customers.filter(c => c.st === 'wait' && n[c.order] > 0 && S.stations.includes(MENU[c.order].st)).sort((a, b) => a.pat - b.pat)[0];
+        const cu = customers.filter(c => c.st === 'wait' && n[c.order] > 0 && S.stations.includes(MENU[c.order].st) && hasIngs(MENU[c.order].rec)).sort((a, b) => a.pat - b.pat)[0];
         if (cu) w.task = { k: 'make', type: cu.order, st: MENU[cu.order].st };
       }
     }
@@ -645,11 +851,11 @@ function spawnCustomer() {
   const free = [];
   for (let i = 0; i < nTables(); i++) if (!tables[i].dirty && !tables[i].cust) free.push(i);
   if (!free.length) {
-    addFloat(DOOR.x - 20, DOOR.y - 60, '자리가 없네… 😢', '#a07a5c');
+    addFloat(DOOR.x - 70, DOOR.y - 50, '자리가 없네… 😢', '#a07a5c');
     S.rep = clamp(S.rep - .03, 0, 5); return;
   }
   const ti = pick(free);
-  const cu = { id: ++custId, ty: Math.floor(Math.random() * CUST.length), x: DOOR.x, y: DOOR.y, dir: -1, moving: true, table: ti, st: 'in', t: 0, order: null, pat: 0, patMax: 1 };
+  const cu = { id: ++custId, ty: Math.floor(Math.random() * PEOPLE.length), x: DOOR.x, y: DOOR.y, dir: -1, moving: true, table: ti, st: 'in', t: 0, order: null, pat: 0, patMax: 1 };
   tables[ti].cust = cu; customers.push(cu); sfx.ding();
 }
 function updateCustomer(cu, dt) {
@@ -705,7 +911,7 @@ function update(dt) {
 }
 let saveTimer = 0;
 
-function fixedCost() { return LV[S.level].rent + S.staff.length * WAGE + 20000 * S.level; }
+function fixedCost() { return LV[S.level].rent + S.staff.length * WAGE + 20 * S.level; }
 function dayEnd() {
   S.mt = 0;
   const d = S.day, earn = S.today; S.today = 0;
@@ -733,9 +939,9 @@ function monthEnd() {
 function yearEnd() {
   const y = S.yr, profit = y.rev - y.ing - y.fixed;
   let g = 'C', prize = 0, msg = '내년엔 더 힘내요!';
-  if (profit >= 1200000 && S.rep >= 4.3) { g = 'S'; prize = 150000; msg = '최고의 카페! 동네에서 제일 유명해졌어요'; }
-  else if (profit >= 500000 && S.rep >= 3.5) { g = 'A'; prize = 80000; msg = '손님들이 정말 좋아하는 카페예요'; }
-  else if (profit > 0) { g = 'B'; prize = 30000; msg = '조금씩 자라고 있어요'; }
+  if (profit >= 3000 && S.rep >= 4.3) { g = 'S'; prize = 400; msg = '최고의 카페! 동네에서 제일 유명해졌어요'; }
+  else if (profit >= 1200 && S.rep >= 3.5) { g = 'A'; prize = 200; msg = '손님들이 정말 좋아하는 카페예요'; }
+  else if (profit > 0) { g = 'B'; prize = 80; msg = '조금씩 자라고 있어요'; }
   S.money += prize;
   const best = getBest() || { months: 0, money: 0 };
   const done = S.year;
@@ -747,7 +953,7 @@ function yearEnd() {
     <div class="grade">${g}</div><p style="text-align:center">${msg}</p>
     <table class="rep">
       <tr><td>매출 (팁 포함)</td><td class="pos">${fmt(y.rev)}</td></tr>
-      <tr><td>재료비</td><td class="neg">-${fmt(y.ing)}</td></tr>
+      <tr><td>재료 산 돈</td><td class="neg">-${fmt(y.ing)}</td></tr>
       <tr><td>월세·월급·공과금</td><td class="neg">-${fmt(y.fixed)}</td></tr>
       <tr class="tot"><td>올해 순이익</td><td class="${profit >= 0 ? 'pos' : 'neg'}">${fmt(profit)}</td></tr>
       <tr><td>받은 손님 / 화난 손님</td><td>${y.served}명 / ${y.angry}명</td></tr>
@@ -785,17 +991,18 @@ function gameOver(reason) {
 
 // 처음 하는 친구를 위한 안내
 const TUT = [
-  [0, '손님이 오면 머리 위에 주문이 보여요 🧋'],
-  [1, '왼쪽 카운터 기계 앞에 서 있으면 음식이 만들어져요'],
-  [2, '음식을 들고 손님 테이블로 가면 돈을 받아요 💰'],
-  [3, '손님이 떠난 테이블은 옆에 서서 치워 주세요 ✨'],
-  [4, '1분이 하루, 10일이 한 달이에요! 매달 월세를 내요. 상점(B)에서 카페를 키워요'],
+  '손님 머리 위에 주문이 보여요. 왼쪽 기계 앞으로 가 보세요 ☕',
+  '재료를 눌러 넣고 [만들기]! 📖 레시피를 누르면 재료를 대신 넣어 줘요',
+  '완성! 음식을 들고 손님 테이블 옆으로 가요',
+  '코인을 받았어요 🪙 재료가 떨어지면 오른쪽 아래 재료 상점에서 사요',
+  '손님이 떠난 테이블은 옆에 서서 치워 주세요 ✨',
+  '1분이 하루, 10일이 한 달! 매달 월세를 내요. 🛒상점(B)에서 카페를 키워요',
 ];
 function tutorial() {
   if (S.tut >= TUT.length) return;
   const st = S.tut;
-  const cond = [customers.some(c => c.st === 'wait'), player.prep || player.hands.length, S.yr.served > 0, tables.some(t => t.dirty), S.yr.served >= 2 && !tables.some(t => t.dirty)][st];
-  if (cond) { toast(TUT[st][1], 3.6); S.tut++; }
+  const cond = [customers.some(c => c.st === 'wait'), panelKind && panelKind.startsWith('st:'), player.hands.length > 0, S.yr.served > 0, tables.some(t => t.dirty), S.yr.served >= 3 && !tables.some(t => t.dirty)][st];
+  if (cond) { toast(TUT[st], 4); S.tut++; }
 }
 
 // -------------------------------------------------------------- 렌더
@@ -841,7 +1048,7 @@ function drawBackground(c) {
     if (o.d_frame) {
       for (const [fx, col] of [[560, '#ffd1dc'], [790, '#d7f0c8']]) {
         rr(c, fx - 22, 74, 44, 44, 4); c.fillStyle = '#c58a5a'; c.fill(); c.fillStyle = col; c.fillRect(fx - 16, 80, 32, 32);
-        c.save(); c.translate(fx, 104); c.scale(.42, .42); drawFriend(c, fx < 600 ? 'kong' : 'bori', 0, 0, 1, 0, false, 1); c.restore();
+        c.font = `22px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(fx < 600 ? '🌷' : '☕', fx, 97); c.textBaseline = 'alphabetic';
       }
     }
     if (o.d_lamp) {
@@ -919,19 +1126,21 @@ function render() {
   c.lineWidth = 3; c.strokeStyle = '#6b4330';
   rr(c, 24, 140, 136, 390, 12); c.fillStyle = '#9b6544'; c.fill(); c.stroke();
   rr(c, 32, 146, 120, 378, 9); c.fillStyle = '#b97b54'; c.fill();
-  const stations = S ? S.stations : ['coffee', 'case'];
+  const stations = S ? S.stations : ['coffee', 'oven'];
   for (const st of stations) drawStation(c, st, T, workers0().some(w => w.prep && w.prep.st === st));
   // 쓰레기통
   c.lineWidth = 2; c.strokeStyle = OUT; rr(c, TRASH.x - 14, TRASH.y - 26, 28, 28, 5); fs(c, '#8fa3b0'); rr(c, TRASH.x - 17, TRASH.y - 31, 34, 7, 3); fs(c, '#6d808c');
-  if (S && S.owned.d_plant) { drawPlant(c, 225, 182); drawPlant(c, 935, 528); }
+  if (S && S.owned.d_plant) { drawPlant(c, 225, 182); drawPlant(c, 470, 182); }
   if (!S) return;
+  drawInvBox(c);
   // y 순서로 그리기
   const list = [];
   for (let i = 0; i < nTables(); i++) list.push({ y: TABLE_POS[i][1], f: () => drawTable(c, i) });
-  for (const cu of customers) list.push({ y: cu.y + (cu.st === 'think' || cu.st === 'wait' || cu.st === 'eat' ? -1 : 0), f: () => drawCust(c, cu.ty, cu.x, cu.y, T + cu.id, cu.moving, cu.dir, { angry: cu.angry, happy: cu.st === 'eat' && cu.happy }) });
+  for (const cu of customers) list.push({ y: cu.y + (cu.st === 'think' || cu.st === 'wait' || cu.st === 'eat' ? -1 : 0), f: () => drawCust(c, cu, T + cu.id, { angry: cu.angry, happy: cu.st === 'eat' && cu.happy }) });
   for (const w of staffs) list.push({ y: w.y, f: () => drawWorker(c, w, w.id, false) });
   list.push({ y: player.y, f: () => drawWorker(c, player, S.owner, true) });
   if (S.owned.d_piano) list.push({ y: 300, f: () => drawPiano(c, 880, 300) });
+  list.push({ y: MARKET.y, f: () => drawMarket(c) });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   for (const cu of customers) if (cu.st === 'wait' || cu.st === 'think') drawBubble(c, cu);
   // 떠다니는 글자
@@ -952,7 +1161,7 @@ function setText(id, v, html) { if (hudCache[id] !== v) { hudCache[id] = v; html
 function updateHud() {
   if (!S) return;
   setText('hudName', `${FR[S.owner].name}네 ${LV[S.level].name}`);
-  setText('hudMoney', '💰 ' + fmt(S.money));
+  setText('hudMoney', '🪙 ' + fmt(S.money));
   $('hudMoney').classList.toggle('neg', S.money < 0);
   setText('hudDateT', ymd(S));
   $('monthBar').firstElementChild.style.width = (S.mt / DAY_SEC * 100) + '%';
@@ -960,6 +1169,7 @@ function updateHud() {
   for (let i = 1; i <= 5; i++) st += full >= i ? '★' : full >= i - .5 ? '⯪' : '☆';
   setText('hudStars', st + `<small>${S.rep.toFixed(1)}</small>`, true);
   $('warn').classList.toggle('hidden', !S.warn || mode !== 'play');
+  $('panel').classList.toggle('hidden', !panelKind || mode !== 'play');
 }
 function toast(html, sec) { $('toast').innerHTML = html; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), (sec || 2.5) * 1000); }
 function showModal(html) { mode = 'modal'; $('modalPanel').innerHTML = html; $('modal').classList.remove('hidden'); }
@@ -981,7 +1191,7 @@ function openPause() {
   showModal(`<h2>⏸ 잠깐 쉬어요</h2>
     <div class="how"><ul>
       <li>🖱️ 마우스/터치: 가고 싶은 곳을 누르면 걸어가요</li>
-      <li>⌨️ 키보드: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> 또는 방향키로 움직여요, <span class="kbd">B</span> 상점, <span class="kbd">Esc</span> 쉬기</li>
+      <li>⌨️ 키보드: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 이동, 숫자 <span class="kbd">1</span>~<span class="kbd">7</span> 재료 넣기/사기, <span class="kbd">Space</span> 만들기, <span class="kbd">X</span> 비우기, <span class="kbd">B</span> 상점, <span class="kbd">Esc</span> 쉬기</li>
     </ul></div>
     <div class="row"><button class="big" id="mOk">계속하기</button><button id="mSnd">${soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'}</button><button id="mHome">🏠 처음으로</button></div>
     <p style="text-align:center;font-size:13px;color:#a07a5c">처음으로 가도 카페는 저장돼요</p>`);
@@ -992,20 +1202,21 @@ function openPause() {
 
 // ---- 상점
 let shopTab = 'menu';
-const TABS = [['menu', '☕ 메뉴'], ['tool', '🔧 설비'], ['deco', '🪴 꾸미기'], ['staff', '🐾 직원'], ['store', '🏠 매장']];
+const TABS = [['menu', '☕ 메뉴'], ['tool', '🔧 설비'], ['deco', '🪴 꾸미기'], ['store', '🏠 매장']];
 function openShop(tab) {
   if (tab) shopTab = tab;
   mode = 'modal'; $('shop').classList.remove('hidden'); renderShop();
 }
 function closeShop() { $('shop').classList.add('hidden'); save(); mode = 'play'; }
 $('shopClose').onclick = closeShop;
-function tableCost() { return 8000 + (S.tables - 3) * 4000; }
+function tableCost() { return 30 + (S.tables - 3) * 20; }
 function shopCards() {
   const L = S.level, cards = [];
   if (shopTab === 'menu') {
-    for (const m of ['americano', 'latte', 'cookie']) cards.push({ ic: itemIcon(m), name: MENU[m].name, d: `${fmt(MENU[m].price)}에 팔아요`, own: true });
+    const recTxt = m => MENU[m].rec.map(r => INGS[r].name).join('+');
+    for (const m of ['americano', 'latte', 'cookie']) cards.push({ ic: itemIcon(m), name: MENU[m].name, d: `${fmt(MENU[m].price)}에 팔아요<br>${recTxt(m)}`, own: true });
     for (const it of MENU_SHOP) cards.push({
-      ic: itemIcon(it.menu), name: MENU[it.menu].name, d: `${fmt(MENU[it.menu].price)}에 팔아요${it.extra ? '<br>' + it.extra : ''}`, cost: it.cost,
+      ic: itemIcon(it.menu), name: MENU[it.menu].name, d: `${fmt(MENU[it.menu].price)}에 팔아요<br>${recTxt(it.menu)}${it.extra ? ' · ' + it.extra : ''}`, cost: it.cost,
       own: S.menu.includes(it.menu), lock: it.lv > L ? `매장 ${it.lv}단계부터` : null,
       buy() { S.menu.push(it.menu); if (it.station && !S.stations.includes(it.station)) S.stations.push(it.station); toast(`새 메뉴 '${MENU[it.menu].name}' 추가! 손님이 더 자주 와요`); }
     });
@@ -1035,7 +1246,7 @@ function shopCards() {
     const nx = LV[L + 1];
     cards.push({ ic: '🏠', name: `지금: ${LV[L].name}`, d: `월세 ${fmt(LV[L].rent)}<br>한 달 고정비 ${fmt(fixedCost())}`, own: true, ownText: `${L}단계` });
     if (nx) cards.push({
-      ic: '🏗️', name: `${nx.name}(으)로 넓히기`, d: `테이블 최대 ${nx.tables}개, 직원 ${nx.staff}명<br>손님 많이! 새 메뉴·꾸미기<br>월세 ${fmt(nx.rent)}`, cost: nx.cost,
+      ic: '🏗️', name: `${nx.name}(으)로 넓히기`, d: `테이블 최대 ${nx.tables}개<br>손님 많이! 새 메뉴·꾸미기<br>월세 ${fmt(nx.rent)}`, cost: nx.cost,
       buy() { S.level++; sfx.fanfare(); toast(`🎉 ${nx.name}(으)로 넓혔어요!`); }
     });
     else cards.push({ ic: '👑', name: '최고 단계!', d: '가장 큰 카페가 되었어요', own: true, ownText: '완성' });
@@ -1043,7 +1254,7 @@ function shopCards() {
   return cards;
 }
 function renderShop() {
-  $('shopTabs').innerHTML = TABS.map(([k, n]) => `<button data-t="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('') + `<span class="money">💰 ${fmt(S.money)}</span>`;
+  $('shopTabs').innerHTML = TABS.map(([k, n]) => `<button data-t="${k}" class="${k === shopTab ? 'on' : ''}">${n}</button>`).join('') + `<span class="money">🪙 ${fmt(S.money)}</span>`;
   $('shopTabs').querySelectorAll('button').forEach(b => b.onclick = () => { shopTab = b.dataset.t; sfx.click(); renderShop(); });
   const cards = shopCards();
   $('shopGrid').innerHTML = cards.map((c, i) => {
@@ -1101,13 +1312,14 @@ $('pauseBtn').onclick = () => { if (mode === 'play') openPause(); };
 $('howBtn').onclick = () => {
   showModal(`<h2>❓ 게임 방법</h2><div class="how"><ul>
     <li>🐾 카페 주인 친구를 골라요. 친구마다 특별한 능력이 있어요.</li>
-    <li>🧋 손님 머리 위에 먹고 싶은 메뉴가 떠요. 왼쪽 카운터의 기계 앞에 서 있으면 만들어져요.</li>
-    <li>💰 음식을 들고 손님 테이블 옆으로 가면 돈을 받아요. 빨리 줄수록 팁도 받아요!</li>
+    <li>🪙 100코인으로 시작해요. 오른쪽 아래 🧺재료 상점에 가서 원두·우유·밀가루 같은 재료를 사요.</li>
+    <li>☕ 왼쪽 기계 앞에 서면 창이 열려요. 레시피대로 재료를 넣고 [만들기]! (원두+우유=카페라떼)</li>
+    <li>💰 만든 음식을 들고 주문한 손님 테이블 옆으로 가면 코인을 받아요. 빨리 줄수록 팁도 받아요!</li>
     <li>✨ 손님이 떠난 테이블은 옆에 서서 치워요. 지저분하면 별점이 내려가요.</li>
     <li>📅 1분이 하루, 10일이 한 달이에요. 매달 월세와 월급을 내고, 12달마다 연말 정산을 해요.</li>
-    <li>🛒 상점에서 메뉴·테이블·꾸미기·직원을 사고, 돈을 모아 매장을 넓혀요.</li>
-    <li>😢 돈이 두 달 연속 모자라거나 별점이 0이 되면 카페가 문을 닫아요.</li>
-    <li>🎮 PC: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 또는 마우스 / 태블릿·폰: 가고 싶은 곳을 터치</li>
+    <li>🛒 상점에서 새 메뉴·테이블·설비·꾸미기를 사고, 코인을 모아 매장을 넓혀요.</li>
+    <li>😢 코인이 두 달 연속 모자라거나 별점이 0이 되면 카페가 문을 닫아요.</li>
+    <li>🎮 PC: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 또는 마우스, 재료는 숫자키 <span class="kbd">1</span>~<span class="kbd">7</span>, 만들기 <span class="kbd">Space</span> / 태블릿·폰: 터치</li>
   </ul></div><div class="row"><button class="big" id="mOk">알겠어요!</button></div>`);
   $('mOk').onclick = () => { hideModal(); mode = 'title'; };
 };
