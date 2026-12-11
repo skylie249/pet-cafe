@@ -76,6 +76,9 @@ button:disabled{opacity:.45;cursor:default}
 .card b{font-size:16px}
 .card .d{font-size:12.5px;color:#7a5a44;font-weight:700;min-height:34px;margin:3px 0 6px;line-height:1.35}
 .card button{font-size:15px;padding:6px 10px;width:100%}
+.card .sk{font-size:13px;font-weight:800;margin:5px 0 2px;width:100%;text-align:left}
+.card .sk small{color:#7a5a44}
+.card button[data-a=up]{font-size:13px;padding:4px}
 .card button.buy{background:#ffd8a8}
 .card .own{color:#3a9a4a;font-weight:800;padding:6px}
 .card .lock{color:#a07a5c;font-weight:800;padding:6px;font-size:13px}
@@ -237,7 +240,16 @@ const LV = [null,
   { tables: 4, staff: 1, rent: 200, rate: 0, name: '작은 카페' },
   { tables: 6, staff: 2, rent: 450, rate: .35, name: '동네 인기 카페', cost: 900 },
   { tables: 9, staff: 4, rent: 900, rate: .75, name: '대형 카페', cost: 2500 }];
-const WAGE = 150;                    // 직원 한 달 월급
+const WAGE = 40;                        // 종업원 한 달 월급
+// 종업원 (사람 이모티콘). 상점에서 코인으로 고용하고 능력을 키워요
+const STAFF_POOL = [['😀', '민지'], ['🙂', '준호'], ['😊', '서연'], ['😎', '도윤'], ['🤓', '하은'], ['😄', '지호']];
+const HIRE_COST = [80, 200, 400, 700];
+const SKILLS = [
+  { k: 'spd', name: '걸음', ic: '👟', max: 5, d: lv => `빠르기 ${100 + (lv - 1) * 15}%` },
+  { k: 'cook', name: '만들기', ic: '🍳', max: 5, d: lv => `만들기 ${100 + (lv - 1) * 15}%` },
+  { k: 'tray', name: '쟁반', ic: '🍽️', max: 3, d: lv => `한 번에 ${lv}개` },
+];
+const skillCost = lv => [0, 40, 80, 140, 220][lv] || 999;                    // 직원 한 달 월급
 const DAY_SEC = 60;                     // 1분 = 하루
 const DAYS = 10;                        // 10일 = 한 달 (월세·월급은 매달 정산)
 const MENU_SHOP = [
@@ -375,11 +387,12 @@ function drawCust(c, cu, t, opt) {
   if (seated) { rr(c, -9, -9, 18, 7, 3); c.fill(); c.stroke(); }
   else { rr(c, -8, -12 - Math.max(0, step), 7, 12, 3); c.fill(); c.stroke(); rr(c, 1, -12 - Math.max(0, -step), 7, 12, 3); c.fill(); c.stroke(); }
   // 몸(옷)
-  rr(c, -12, -32, 24, 23, 9); fs(c, SHIRTS[cu.id % SHIRTS.length]);
+  rr(c, -12, -32, 24, 23, 9); fs(c, cu.apron ? '#fff' : SHIRTS[cu.id % SHIRTS.length]);
+  if (cu.apron) { rr(c, -8, -27, 16, 18, 4); fs(c, '#6aa8e0'); }
   el(c, -13, -22, 4, 6); fs(c, '#ffd9b8'); el(c, 13, -22, 4, 6); fs(c, '#ffd9b8');
   // 얼굴: 이모티콘
   c.font = `30px ${EMOJI_FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.save(); if ((cu.dir || 1) < 0) c.scale(-1, 1); c.fillText(PEOPLE[cu.ty], 0, -46); c.restore();
+  c.save(); if ((cu.dir || 1) < 0) c.scale(-1, 1); c.fillText(cu.face || PEOPLE[cu.ty], 0, -46); c.restore();
   if (opt.angry) { c.font = `18px ${EMOJI_FONT}`; c.fillText('💢', 14, -62); }
   if (opt.happy) { c.font = `16px ${EMOJI_FONT}`; c.fillText('💕', 15, -62 - Math.abs(Math.sin(t * 3)) * 4); }
   c.textBaseline = 'alphabetic';
@@ -540,9 +553,10 @@ function resetWorld() {
   player = { x: 260, y: 330, dir: 1, moving: false, hands: [], slots: [], prep: null, act: null, tx: null, ty: null, isPlayer: true };
   customers = []; floats = [];
   tables = TABLE_POS.map(() => ({ dirty: false, dirtyT: 0, cust: null, claim: null }));
-  staffs = []; S.staff = [];
+  if (!Array.isArray(S.staff) || S.staff.some(x => typeof x !== 'object')) S.staff = [];
+  staffs = S.staff.map((d, i) => makeStaff(d, i));
 }
-function makeStaff(id, i) { return { id, x: 230 + i * 20, y: 200 + i * 70, dir: 1, moving: false, hands: [], prep: null, act: null, task: null, home: i }; }
+function makeStaff(d, i) { return { d, x: 240 + (i % 2) * 40, y: 200 + i * 70, dir: 1, moving: false, hands: [], prep: null, act: null, task: null, home: i }; }
 const workers = () => [player, ...staffs];
 const nTables = () => S.tables;
 const decoCount = () => DECOS.filter(d => S.owned[d.id]).length;
@@ -627,10 +641,10 @@ function prepTime(type, w) {
   let t = MENU[type].t;
   if (S.owned.u_machine) t *= .7;
   if (w.isPlayer && S.owner === 'mung') t *= .75;
-  if (!w.isPlayer) t *= 1.2;
+  if (!w.isPlayer) t *= 1.3 / (1 + (w.d.cook - 1) * .15);
   return t;
 }
-function capOf(w) { return w.isPlayer ? (S.owned.u_tray ? 3 : 2) : 1; }
+function capOf(w) { return w.isPlayer ? (S.owned.u_tray ? 3 : 2) : w.d.tray; }
 function stationAt(w) { for (const st of S.stations) if (Math.hypot(w.x - ST_IX, w.y - (STATIONS[st].y + 6)) < 46) return st; return null; }
 function tableNear(w) { let best = -1, bd = 85; for (let i = 0; i < nTables(); i++) { const d = Math.hypot(w.x - (TABLE_POS[i][0] + 20), w.y - TABLE_POS[i][1]); if (d < bd) { bd = d; best = i; } } return best; }
 
@@ -813,23 +827,25 @@ function panelKey(k) {
 }
 
 function updateStaff(w, dt) {
-  const sp = 125;
+  const sp = 110 * (1 + (w.d.spd - 1) * .15);
+  const cap = capOf(w);
   // 할 일 고르기
-  if (w.task && w.task.k === 'serve' && !customers.includes(w.task.cu)) w.task = null;
-  if (w.task && w.task.k === 'serve' && w.task.cu.st !== 'wait') w.task = null;
+  if (w.task && w.task.k === 'serve' && (!customers.includes(w.task.cu) || w.task.cu.st !== 'wait')) w.task = null;
   if (w.task && w.task.k === 'clean' && !tables[w.task.i].dirty) w.task = null;
-  if (w.task && w.task.k === 'make' && (w.hands.length || (!w.prep && !(needCounts()[w.task.type] > 0)))) w.task = null;
+  if (w.task && w.task.k === 'make' && (w.hands.length >= cap || (!w.prep && !(needCounts()[w.task.type] > 0 && hasIngs(MENU[w.task.type].rec))))) w.task = null;
   if (!w.task) {
-    if (w.hands.length) {
-      const cu = customers.find(c => c.st === 'wait' && c.order === w.hands[0]);
+    const n = needCounts();
+    const next = customers.filter(c => c.st === 'wait' && n[c.order] > 0 && S.stations.includes(MENU[c.order].st) && hasIngs(MENU[c.order].rec)).sort((a, b) => a.pat - b.pat)[0];
+    if (w.hands.length && (w.hands.length >= cap || !next)) {
+      const cu = customers.find(c => c.st === 'wait' && w.hands.includes(c.order));
       w.task = cu ? { k: 'serve', cu } : { k: 'trash' };
+    } else if (next) {
+      w.task = { k: 'make', type: next.order, st: MENU[next.order].st };
     } else {
       const di = tables.findIndex((t, i) => i < nTables() && t.dirty && t.claim == null);
       if (di >= 0) { w.task = { k: 'clean', i: di }; tables[di].claim = w; }
-      else {
-        const n = needCounts();
-        const cu = customers.filter(c => c.st === 'wait' && n[c.order] > 0 && S.stations.includes(MENU[c.order].st) && hasIngs(MENU[c.order].rec)).sort((a, b) => a.pat - b.pat)[0];
-        if (cu) w.task = { k: 'make', type: cu.order, st: MENU[cu.order].st };
+      else if (customers.some(c => c.st === 'wait' && n[c.order] > 0 && !hasIngs(MENU[c.order].rec)) && T - (w.saidT || 0) > 8) {
+        w.saidT = T; addFloat(w.x, w.y - 80, '재료가 없어요! 🧺', '#d63b3b');
       }
     }
   }
@@ -840,9 +856,10 @@ function updateStaff(w, dt) {
   else if (tk.k === 'clean') { tx = TABLE_POS[tk.i][0] + 50; ty = TABLE_POS[tk.i][1] + 8; }
   else if (tk.k === 'make') { tx = ST_IX; ty = STATIONS[tk.st].y + 6; }
   else { tx = TRASH.x + 10; ty = TRASH.y - 18; }
-  const arrived = moveTo(w, tx + (w.home - 1) * 4, ty, sp, dt);
+  const arrived = moveTo(w, tx + w.home * 4, ty, sp, dt);
   const r = interact(w, dt, arrived);
   if (r === 'serve' || r === 'made') w.task = null;
+  if (r === 'serve' && w.hands.length) w.task = null;
   if (tk && tk.k === 'make' && arrived && !w.prep && !w.hands.length && r !== 'made') w.task = null;
   if (tk && tk.k === 'trash' && !w.hands.length) w.task = null;
 }
@@ -1111,7 +1128,11 @@ function drawRing(c, x, y, f, col) {
   c.strokeStyle = col || '#e0703a'; c.beginPath(); c.arc(x, y, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); c.stroke();
 }
 function drawWorker(c, w, id, isPlayer) {
-  drawFriend(c, id, w.x, w.y, isPlayer ? 1.05 : .95, T + (isPlayer ? 0 : w.home), w.moving, w.dir, { carry: w.hands.length > 0, apron: isPlayer ? '#e0703a' : '#6aa8e0' });
+  if (isPlayer) drawFriend(c, id, w.x, w.y, 1.05, T, w.moving, w.dir, { carry: w.hands.length > 0, apron: '#e0703a' });
+  else {
+    drawCust(c, { x: w.x, y: w.y, moving: w.moving, dir: w.dir, id: 0, st: '', face: w.d.face, apron: true }, T + w.home, {});
+    c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#fff'; c.strokeText(w.d.name, w.x, w.y + 13); c.fillStyle = '#2f6fb0'; c.fillText(w.d.name, w.x, w.y + 13);
+  }
   w.hands.forEach((h, i) => drawItem(c, h, w.x - (w.hands.length - 1) * 11 + i * 22, w.y - 72, .75));
   if (w.prep) { drawItem(c, w.prep.type, w.x, w.y - 82, .6); drawRing(c, w.x, w.y - 82, w.prep.t / w.prep.dur); }
   if (w.act) drawRing(c, w.x, w.y - 82, w.act.t / (w.act.k === 'clean' ? .9 : .5), '#4a90d9');
@@ -1137,7 +1158,7 @@ function render() {
   const list = [];
   for (let i = 0; i < nTables(); i++) list.push({ y: TABLE_POS[i][1], f: () => drawTable(c, i) });
   for (const cu of customers) list.push({ y: cu.y + (cu.st === 'think' || cu.st === 'wait' || cu.st === 'eat' ? -1 : 0), f: () => drawCust(c, cu, T + cu.id, { angry: cu.angry, happy: cu.st === 'eat' && cu.happy }) });
-  for (const w of staffs) list.push({ y: w.y, f: () => drawWorker(c, w, w.id, false) });
+  for (const w of staffs) list.push({ y: w.y, f: () => drawWorker(c, w, null, false) });
   list.push({ y: player.y, f: () => drawWorker(c, player, S.owner, true) });
   if (S.owned.d_piano) list.push({ y: 300, f: () => drawPiano(c, 880, 300) });
   list.push({ y: MARKET.y, f: () => drawMarket(c) });
@@ -1202,7 +1223,7 @@ function openPause() {
 
 // ---- 상점
 let shopTab = 'menu';
-const TABS = [['menu', '☕ 메뉴'], ['tool', '🔧 설비'], ['deco', '🪴 꾸미기'], ['store', '🏠 매장']];
+const TABS = [['menu', '☕ 메뉴'], ['staff', '🧑‍🍳 종업원'], ['tool', '🔧 설비'], ['deco', '🪴 꾸미기'], ['store', '🏠 매장']];
 function openShop(tab) {
   if (tab) shopTab = tab;
   mode = 'modal'; $('shop').classList.remove('hidden'); renderShop();
@@ -1232,16 +1253,15 @@ function shopCards() {
     for (const d of DECOS) cards.push({ ic: d.ic, name: d.name, d: '손님이 더 자주 오고<br>더 오래 기다려 줘요', cost: d.cost, own: S.owned[d.id], lock: d.lv > L ? `매장 ${d.lv}단계부터` : null, buy() { S.owned[d.id] = 1; } });
   } else if (shopTab === 'staff') {
     const max = LV[L].staff;
-    for (const f of FRIENDS) {
-      if (f.id === S.owner) continue;
-      const hired = S.staff.includes(f.id);
-      cards.push({
-        ic: portrait(f.id, 60), name: f.name, d: `${f.kind}<br>월급 ${fmt(WAGE)}`, hired,
-        lock: !hired && S.staff.length >= max ? `지금은 ${max}명까지 (매장을 넓혀요)` : null,
-        hire() { S.staff.push(f.id); staffs.push(makeStaff(f.id, staffs.length)); toast(`${f.name}(이)가 함께 일해요! 주문을 알아서 도와줘요`); },
-        fire() { S.staff = S.staff.filter(x => x !== f.id); const w = staffs.find(s => s.id === f.id); if (w) { tables.forEach(t => { if (t.claim === w) t.claim = null; }); } staffs = staffs.filter(s => s.id !== f.id); staffs.forEach((s, i) => s.home = i); }
-      });
-    }
+    S.staff.forEach((d, idx) => cards.push({ staff: d, idx, ic: `<span style="font-size:40px">${d.face}</span>`, name: d.name, d: `종업원 · 월급 ${fmt(WAGE)}` }));
+    if (S.staff.length < max) {
+      const cost = HIRE_COST[S.staff.length];
+      cards.push({ ic: '➕', name: '종업원 고용', d: '스스로 음식을 만들고<br>서빙·청소를 해요', cost, buy() {
+        const used = S.staff.map(x => x.name), [face, name] = STAFF_POOL.find(p => !used.includes(p[1]));
+        const d = { face, name, spd: 1, cook: 1, tray: 1 }; S.staff.push(d); staffs.push(makeStaff(d, staffs.length));
+        toast(`${face} ${name}(이)가 함께 일해요! 재료만 채워 주면 알아서 만들고 서빙해요`, 3.5);
+      } });
+    } else cards.push({ ic: '🔒', name: '종업원 고용', d: `지금 매장은 ${max}명까지`, lock: LV[L + 1] ? '매장을 넓히면 더 고용해요' : '최대예요' });
   } else if (shopTab === 'store') {
     const nx = LV[L + 1];
     cards.push({ ic: '🏠', name: `지금: ${LV[L].name}`, d: `월세 ${fmt(LV[L].rent)}<br>한 달 고정비 ${fmt(fixedCost())}`, own: true, ownText: `${L}단계` });
@@ -1259,7 +1279,12 @@ function renderShop() {
   const cards = shopCards();
   $('shopGrid').innerHTML = cards.map((c, i) => {
     let btn;
-    if (c.hire) btn = c.hired ? `<button data-i="${i}" data-a="fire">내보내기</button>` : c.lock ? `<div class="lock">${c.lock}</div>` : `<button class="buy" data-i="${i}" data-a="hire">함께 일하기</button>`;
+    if (c.staff) {
+      const d = c.staff;
+      btn = SKILLS.map(sk => { const lv = d[sk.k], full = lv >= sk.max, cost = skillCost(lv);
+        return `<div class="sk">${sk.ic} ${sk.name} Lv.${lv} <small>${sk.d(lv)}</small></div>` + (full ? `<div class="own">최고 레벨!</div>` : `<button class="buy" data-i="${i}" data-a="up" data-k="${sk.k}" ${S.money < cost ? 'disabled' : ''}>⬆ ${fmt(cost)}</button>`); }).join('')
+        + `<button data-i="${i}" data-a="fire" style="margin-top:4px;font-size:12px;padding:4px">내보내기</button>`;
+    }
     else if (c.own) btn = `<div class="own">✔ ${c.ownText || '있어요'}</div>`;
     else if (c.lock) btn = `<div class="lock">🔒 ${c.lock}</div>`;
     else btn = `<button class="buy" data-i="${i}" data-a="buy" ${S.money < c.cost ? 'disabled' : ''}>${fmt(c.cost)}</button>`;
@@ -1269,7 +1294,12 @@ function renderShop() {
     const c = cards[+b.dataset.i], a = b.dataset.a;
     if (a === 'buy') { if (S.money < c.cost) return; S.money -= c.cost; c.buy(); sfx.coin(); }
     else if (a === 'hire') { c.hire(); sfx.coin(); }
-    else if (a === 'fire') { c.fire(); sfx.click(); }
+    else if (a === 'up') { const lv = c.staff[b.dataset.k], cost = skillCost(lv); if (S.money < cost) return; S.money -= cost; c.staff[b.dataset.k]++; sfx.coin(); toast(`${c.staff.name}의 ${SKILLS.find(x => x.k === b.dataset.k).name} 실력이 올랐어요!`); }
+    else if (a === 'fire') {
+      const w = staffs[c.idx]; tables.forEach(t => { if (t.claim === w) t.claim = null; });
+      if (w && w.prep) giveIngs(w.prep.rec);
+      S.staff.splice(c.idx, 1); staffs.splice(c.idx, 1); staffs.forEach((s, i) => s.home = i); sfx.click();
+    }
     save(); renderShop(); updateHud();
   });
 }
@@ -1318,6 +1348,7 @@ $('howBtn').onclick = () => {
     <li>✨ 손님이 떠난 테이블은 옆에 서서 치워요. 지저분하면 별점이 내려가요.</li>
     <li>📅 1분이 하루, 10일이 한 달이에요. 매달 월세와 월급을 내고, 12달마다 연말 정산을 해요.</li>
     <li>🛒 상점에서 새 메뉴·테이블·설비·꾸미기를 사고, 코인을 모아 매장을 넓혀요.</li>
+    <li>🧑‍🍳 상점에서 종업원을 고용하면 스스로 만들고 서빙·청소해요. 코인으로 걸음·만들기·쟁반 실력을 키워요. (재료는 내가 채워 줘요)</li>
     <li>😢 코인이 두 달 연속 모자라거나 별점이 0이 되면 카페가 문을 닫아요.</li>
     <li>🎮 PC: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 또는 마우스, 재료는 숫자키 <span class="kbd">1</span>~<span class="kbd">7</span>, 만들기 <span class="kbd">Space</span> / 태블릿·폰: 터치</li>
   </ul></div><div class="row"><button class="big" id="mOk">알겠어요!</button></div>`);
