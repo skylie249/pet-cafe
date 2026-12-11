@@ -57,6 +57,7 @@ button:disabled{opacity:.45;cursor:default}
 .big{background:#e0703a!important;color:#fff!important;box-shadow:0 4px 0 #9c4520!important}
 #saveInfo{margin-top:8px;color:#7a5a44;font-weight:700;font-size:14px}
 #howBtn{position:absolute;right:14px;top:14px;font-size:15px;padding:7px 12px}
+#titleMusic{position:absolute;left:14px;top:14px;font-size:15px;padding:7px 12px}
 .modal{position:absolute;inset:0;background:rgba(40,25,15,.5);display:flex;align-items:center;justify-content:center}
 .panel{background:#fff8ef;border-radius:22px;padding:18px 22px;box-shadow:0 6px 0 #c9a988;color:#4a382c;max-height:520px;overflow:auto}
 .panel h2{margin:0 0 10px;text-align:center;color:#c8603a;font-size:28px}
@@ -133,6 +134,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
     <div class="chip" id="hudDate"><span id="hudDateT">1년차 1월</span><div id="monthBar"><i></i></div></div>
     <div class="chip" id="hudStars">★★★☆☆</div>
     <div class="sp"></div>
+    <button id="musicBtn">🎵</button>
     <button id="shopBtn">🛒 상점</button>
     <button id="pauseBtn">⏸</button>
   </div>
@@ -150,6 +152,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
     </div>
     <div id="saveInfo"></div>
     <button id="howBtn">❓ 게임 방법</button>
+    <button id="titleMusic">🎵 배경음악</button>
   </div>
 
   <div id="modal" class="modal hidden"><div class="panel" id="modalPanel"></div></div>
@@ -580,6 +583,135 @@ const sfx = {
   click() { tone(600, .05, 'triangle', .08); },
   fanfare() { [523, 659, 784, 1046].forEach((f, i) => tone(f, .25, 'triangle', .1, i * .12)); },
 };
+
+// -------------------------------------------------------------- 배경음악 (모두 코드로 연주하는 오리지널 곡)
+// 음 높이: MIDI 번호 (60 = 가운데 도)
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+// 멜로디 표기: [시작 16분음표, 화음음 번호(0,1,2=화음, 3=한 옥타브 위 근음, 4=위 3음 …), 길이(16분음표)]
+const SONGS = {
+  dance: {
+    name: '댄스곡', ic: '🕺', bpm: 124, swing: 0,
+    prog: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]],          // Am F C G
+    kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', clap: '....x.......x..x',
+    bass: { pat: 'x.xxx.xxx.xxx.xx', oct: [0, 12, 0, 12], wave: 'sawtooth', cut: 600 },
+    chord: { pat: '..x...x...x...x.', len: 1, wave: 'square', vol: .045, cut: 2200 },
+    arp: { wave: 'square', vol: .035, every: 1 },
+    lead: { wave: 'square', vol: .07, cut: 3000, mel: [[[0, 3, 3], [3, 4, 3], [6, 5, 2], [8, 4, 4], [12, 3, 4]], [[0, 4, 3], [3, 3, 3], [6, 2, 2], [8, 3, 6]], [[0, 5, 2], [2, 4, 2], [4, 3, 2], [6, 4, 2], [8, 5, 4], [12, 6, 4]], [[0, 5, 4], [4, 4, 4], [8, 3, 8]]] },
+  },
+  ballad: {
+    name: '발라드', ic: '🎹', bpm: 70, swing: 0,
+    prog: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],          // C G Am F
+    kick: 'x.......x.......', snare: '', hat: '', rim: '........x.......',
+    bass: { pat: 'x.......x.......', oct: [-12, -12], wave: 'sine', cut: 500, len: 8 },
+    chord: { pat: 'x...............', len: 16, wave: 'triangle', vol: .035, cut: 1400 },
+    piano: { pat: [0, 1, 2, 3, 2, 1, 2, 3], every: 2 },
+    lead: { wave: 'sine', vol: .11, cut: 4000, mel: [[[0, 4, 6], [6, 3, 2], [8, 2, 4], [12, 3, 4]], [[0, 4, 4], [4, 5, 4], [8, 4, 8]], [[0, 3, 6], [6, 4, 2], [8, 5, 4], [12, 4, 4]], [[0, 3, 4], [4, 2, 4], [8, 3, 8]]] },
+  },
+  hiphop: {
+    name: '힙합', ic: '🎤', bpm: 88, swing: .2,
+    prog: [[62, 65, 69, 72], [55, 58, 62, 65], [60, 64, 67, 70], [53, 57, 60, 64]], // Dm7 Gm7 C7 Fmaj7
+    kick: 'x......x..x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.xx', clap: '',
+    bass: { pat: 'x......x..x.....', oct: [-24, -24, -12], wave: 'triangle', cut: 400, len: 3 },
+    chord: { pat: 'x.........x.....', len: 6, wave: 'sine', vol: .05, cut: 1800, epiano: true },
+    lead: { wave: 'triangle', vol: .08, cut: 2500, mel: [[[2, 3, 2], [4, 2, 2], [6, 3, 4], [14, 1, 2]], [[2, 2, 2], [4, 3, 2], [6, 4, 6]], [[2, 3, 2], [4, 4, 2], [6, 3, 2], [8, 2, 4]], [[0, 1, 4], [6, 2, 2], [8, 3, 8]]] },
+  },
+  rockballad: {
+    name: '락발라드', ic: '🎸', bpm: 76, swing: 0,
+    prog: [[52, 59, 64], [48, 55, 60], [55, 62, 67], [50, 57, 62]],          // Em C G D (파워코드)
+    kick: 'x.......x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', crash: true,
+    bass: { pat: 'x.x.x.x.x.x.x.x.', oct: [-12], wave: 'sawtooth', cut: 450, len: 2 },
+    chord: { pat: 'x.......x.......', len: 8, wave: 'sawtooth', vol: .05, cut: 1300, power: true },
+    lead: { wave: 'sawtooth', vol: .07, cut: 2200, mel: [[[0, 3, 4], [4, 4, 4], [8, 5, 6], [14, 4, 2]], [[0, 3, 8], [8, 2, 8]], [[0, 4, 4], [4, 5, 4], [8, 6, 4], [12, 5, 4]], [[0, 5, 8], [8, 4, 4], [12, 3, 4]]] },
+  },
+};
+const MUSIC_KEY = 'petCafe.music';
+let musicSel = localStorage.getItem(MUSIC_KEY) || 'ballad';
+let music = { on: false, step: 0, next: 0, timer: null, bus: null, noise: null };
+function audioCtx() { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+function noiseBuf() { if (music.noise) return music.noise; const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return music.noise = b; }
+function voice(t, freq, dur, wave, vol, cut, attack) {
+  const o = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+  o.type = wave; o.frequency.value = freq; f.type = 'lowpass'; f.frequency.value = cut || 3000;
+  const a = attack || .01;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.setValueAtTime(vol, t + Math.max(a, dur * .7)); g.gain.exponentialRampToValueAtTime(.0008, t + dur + .08);
+  o.connect(f); f.connect(g); g.connect(music.bus); o.start(t); o.stop(t + dur + .12);
+}
+function drum(t, kind) {
+  if (kind === 'kick') {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+    g.gain.setValueAtTime(.8, t); g.gain.exponentialRampToValueAtTime(.001, t + .3);
+    o.connect(g); g.connect(music.bus); o.start(t); o.stop(t + .32); return;
+  }
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf();
+  const P = { snare: ['highpass', 1200, .35, .16], hat: ['highpass', 7000, .12, .04], clap: ['bandpass', 1500, .35, .11], rim: ['bandpass', 2500, .18, .05], crash: ['highpass', 5000, .15, 1.2] }[kind];
+  f.type = P[0]; f.frequency.value = P[1];
+  g.gain.setValueAtTime(P[2], t); g.gain.exponentialRampToValueAtTime(.001, t + P[3]);
+  s.connect(f); f.connect(g); g.connect(music.bus); s.start(t, Math.random() * .5); s.stop(t + P[3] + .05);
+  if (kind === 'snare') voice(t, 190, .06, 'triangle', .15, 2000);
+}
+function toneOf(ch, i) { const n = ch.length; return ch[i % n] + 12 * Math.floor(i / n); }
+function playStep(song, step, t) {
+  const sp = 60 / song.bpm / 4, bar = Math.floor(step / 16) % 4, s = step % 16, half = Math.floor(step / 64) % 2;
+  const ch = song.prog[bar], hit = (p) => p && p[s] === 'x';
+  if (hit(song.kick)) drum(t, 'kick');
+  if (hit(song.snare)) drum(t, 'snare');
+  if (hit(song.hat)) drum(t, 'hat');
+  if (hit(song.clap)) drum(t, 'clap');
+  if (hit(song.rim)) drum(t, 'rim');
+  if (song.crash && s === 0 && bar === 0) drum(t, 'crash');
+  const B = song.bass;
+  if (hit(B.pat)) { const k = (B.pat.slice(0, s + 1).split('x').length - 2); voice(t, mtof(ch[0] - 12 + B.oct[k % B.oct.length]), sp * (B.len || 1.6), B.wave, .16, B.cut); }
+  const C = song.chord;
+  if (hit(C.pat)) {
+    const notes = C.power ? [ch[0], ch[1], ch[0] + 12] : ch;
+    for (const n of notes) voice(t, mtof(n), sp * C.len, C.wave, C.vol, C.cut, C.epiano ? .005 : .02);
+    if (C.epiano) for (const n of notes) voice(t, mtof(n + 12), sp * 2, 'sine', C.vol * .4, 4000, .002);
+  }
+  if (song.arp && s % song.arp.every === 0) voice(t, mtof(toneOf(ch, [0, 1, 2, 3][s % 4]) + 12), sp * .8, song.arp.wave, song.arp.vol, 2600);
+  if (song.piano && s % song.piano.every === 0) voice(t, mtof(toneOf(ch, song.piano.pat[(s / song.piano.every) % song.piano.pat.length])), sp * 6, 'triangle', .06, 3000, .004);
+  const L = song.lead;
+  for (const [st, deg, len] of L.mel[bar]) if (st === s) {
+    const d = half && bar < 3 ? deg + (deg % 2 ? -1 : 1) : deg;     // 두 번째 반복은 살짝 바꿔서
+    voice(t, mtof(toneOf(ch.slice(0, 3), d) + 12), sp * len * .95, L.wave, L.vol, L.cut, .015);
+  }
+}
+function musicTick() {
+  const song = SONGS[musicSel]; if (!song || !music.on) return;
+  const sp = 60 / song.bpm / 4;
+  while (music.next < AC.currentTime + .15) {
+    const sw = (music.step % 2) ? sp * song.swing : 0;
+    playStep(song, music.step, music.next + sw);
+    music.next += sp; music.step++;
+  }
+}
+function musicStart() {
+  musicStop();
+  if (musicSel === 'off') return;
+  try {
+    audioCtx();
+    music.bus = AC.createGain(); music.bus.gain.value = .32; music.bus.connect(AC.destination);
+    music.on = true; music.step = 0; music.next = AC.currentTime + .08;
+    music.timer = setInterval(musicTick, 30); musicTick();
+  } catch (e) { }
+}
+function musicStop() {
+  music.on = false; clearInterval(music.timer);
+  if (music.bus) { const b = music.bus; try { b.gain.setTargetAtTime(0, AC.currentTime, .05); setTimeout(() => b.disconnect(), 400); } catch (e) { } music.bus = null; }
+}
+function openMusic() {
+  const prev = mode;
+  showModal(`<h2>🎵 배경음악</h2><p style="text-align:center">듣고 싶은 음악을 골라요</p>
+    <div class="row" style="flex-wrap:wrap">${Object.entries(SONGS).map(([k, s]) => `<button data-m="${k}" class="${musicSel === k ? 'big' : ''}">${s.ic} ${s.name}</button>`).join('')}
+    <button data-m="off" class="${musicSel === 'off' ? 'big' : ''}">🔇 끄기</button></div>
+    <div class="row"><button id="mOk">닫기</button></div>`);
+  $('modalPanel').querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    musicSel = b.dataset.m; localStorage.setItem(MUSIC_KEY, musicSel); musicStart();
+    $('modalPanel').querySelectorAll('[data-m]').forEach(x => x.classList.toggle('big', x === b));
+  });
+  $('mOk').onclick = () => { hideModal(); mode = prev; };
+}
 
 // -------------------------------------------------------------- 입력
 const keys = {};
@@ -1325,6 +1457,7 @@ function startGame(state) {
   resetWorld(); hudCache = {};
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
   mode = 'play'; updateHud();
+  if (!music.on) musicStart();
   toast(`${FR[S.owner].name}네 카페 ${ymd(S)}! 어서 오세요 ☕`, 2.5);
 }
 $('newBtn').onclick = () => {
@@ -1339,6 +1472,7 @@ $('newBtn').onclick = () => {
 $('contBtn').onclick = () => { const sv = loadSave(); if (sv) startGame(sv); };
 $('shopBtn').onclick = () => { if (mode === 'play') openShop(); };
 $('pauseBtn').onclick = () => { if (mode === 'play') openPause(); };
+$('musicBtn').onclick = () => { if (mode === 'play') openMusic(); };
 $('howBtn').onclick = () => {
   showModal(`<h2>❓ 게임 방법</h2><div class="how"><ul>
     <li>🐾 카페 주인 친구를 골라요. 친구마다 특별한 능력이 있어요.</li>
@@ -1354,7 +1488,11 @@ $('howBtn').onclick = () => {
   </ul></div><div class="row"><button class="big" id="mOk">알겠어요!</button></div>`);
   $('mOk').onclick = () => { hideModal(); mode = 'title'; };
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') { save(); openPause(); } });
+$('titleMusic').onclick = () => { openMusic(); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { music.wasOn = music.on; musicStop(); if (mode === 'play') { save(); openPause(); } }
+  else if (music.wasOn) musicStart();
+});
 addEventListener('pagehide', save);
 
 // -------------------------------------------------------------- 메인 루프
