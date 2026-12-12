@@ -50,7 +50,7 @@ button:disabled{opacity:.45;cursor:default}
 #toast.on{opacity:1}
 /* screens & modals */
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;background:rgba(255,240,224,.86)}
-#title h1{margin:22px 0 2px;font-size:50px;color:#c8603a;text-shadow:0 4px 0 #ffd2a8,0 5px 0 #8a4a2a;letter-spacing:2px}
+#title h1{margin:16px 0 0;font-size:50px;color:#c8603a;text-shadow:0 4px 0 #ffd2a8,0 5px 0 #8a4a2a;letter-spacing:2px}
 #title .sub{color:#7a5a44;font-weight:700;margin-bottom:12px}
 #friends{display:flex;gap:10px}
 .fcard{width:172px;background:#fff;border-radius:18px;padding:8px 8px 10px;text-align:center;cursor:pointer;box-shadow:0 4px 0 #e0bf9c;border:3px solid transparent}
@@ -59,7 +59,12 @@ button:disabled{opacity:.45;cursor:default}
 .fcard b{display:block;font-size:20px;color:#4a382c}
 .fcard .k{font-size:13px;color:#a07a5c;font-weight:700}
 .fcard .p{font-size:13px;color:#4a382c;margin-top:5px;font-weight:700;min-height:36px;line-height:1.35}
-#titleBtns{display:flex;gap:12px;margin-top:14px}
+#titleBtns{display:flex;gap:12px;margin-top:10px}
+#diffSel{display:flex;gap:8px;margin-top:10px}
+#diffSel button{font-size:15px;padding:6px 16px}
+#diffSel{align-items:center}
+#diffTxt{font-size:13px;color:#7a5a44;font-weight:700;margin-left:4px}
+#diffSel button.on{background:#7cc36b;color:#fff;box-shadow:0 3px 0 #4a8a3a}
 #titleBtns button{font-size:22px;padding:12px 26px}
 .big{background:#e0703a!important;color:#fff!important;box-shadow:0 4px 0 #9c4520!important}
 #saveInfo{margin-top:8px;color:#7a5a44;font-weight:700;font-size:14px}
@@ -160,7 +165,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
     <button id="shopBtn">🛒 상점</button>
     <button id="pauseBtn">⏸</button>
   </div>
-  <div id="warn" class="hidden">⚠️ 적자예요! 다음 정산까지 돈을 모으지 못하면 폐업해요</div>
+  <div id="warn" class="hidden">⚠️ 적자예요! 다음 정산까지 코인을 모아요</div>
   <div id="panel" class="hidden"></div>
   <div id="toast"></div>
 
@@ -168,6 +173,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
     <h1>나만의 카페</h1>
     <div class="sub">카페 주인이 될 친구를 골라 주세요</div>
     <div id="friends"></div>
+    <div id="diffSel"><button data-d="easy">🌱 쉬움</button><button data-d="normal">🔥 보통</button><span id="diffTxt"></span></div>
     <div id="titleBtns">
       <button id="contBtn" class="hidden">이어하기</button>
       <button id="newBtn" class="big">새 카페 열기</button>
@@ -598,9 +604,12 @@ let player, customers = [], staffs = [], floats = [], tables = [];
 let custId = 0, toastTimer = 0;
 const SAVE_KEY = 'petCafe.save', BEST_KEY = 'petCafe.best', SOUND_KEY = 'petCafe.sound';
 
+let selDiff = localStorage.getItem('petCafe.diff') || 'easy';
+const EASY = () => !S || S.diff !== 'normal';
 function newState(owner) {
+  const easy = selDiff === 'easy';
   return {
-    v: 3, owner, money: 100, inv: { bean: 3, milk: 2, flour: 2, choco: 2 }, year: 1, month: 1, day: 1, mt: 0, today: 0, rep: 3, level: 1, tables: 3,
+    v: 3, diff: selDiff, owner, money: easy ? 150 : 100, inv: easy ? { bean: 6, milk: 5, flour: 5, choco: 5 } : { bean: 3, milk: 2, flour: 2, choco: 2 }, year: 1, month: 1, day: 1, mt: 0, today: 0, rep: 3, level: 1, tables: 3,
     menu: ['americano', 'latte', 'cookie'], stations: ['coffee', 'oven'], owned: {}, staff: [],
     warn: false, spawnT: 2, yr: { rev: 0, ing: 0, fixed: 0, served: 0, angry: 0 }, total: 0, tut: 0,
   };
@@ -981,6 +990,7 @@ function fillRecipe(id) {
     addFloat(player.x, player.y - 96, '모자라요: ' + [...new Set(miss)].join(', '), '#d63b3b'); sfx.bad(); return;
   }
   for (const r of MENU[id].rec) addSlot(r);
+  if (EASY()) makeNow();       // 쉬움: 레시피를 누르면 바로 만들어요
 }
 function makeNow() {
   if (!panelKind || !panelKind.startsWith('st:') || player.prep || !player.slots.length) return;
@@ -1061,7 +1071,7 @@ function spawnCustomer() {
   for (let i = 0; i < nTables(); i++) if (!tables[i].dirty && !tables[i].cust) free.push(i);
   if (!free.length) {
     addFloat(DOOR.x - 70, DOOR.y - 50, '자리가 없네… 😢', '#a07a5c');
-    S.rep = clamp(S.rep - .03, 0, 5); return;
+    S.rep = clamp(S.rep - (EASY() ? .01 : .03), 0, 5); return;
   }
   const ti = pick(free);
   const cu = { id: ++custId, ty: Math.floor(Math.random() * PEOPLE.length), x: DOOR.x, y: DOOR.y, dir: -1, moving: true, table: ti, st: 'in', t: 0, order: null, pat: 0, patMax: 1 };
@@ -1075,13 +1085,13 @@ function updateCustomer(cu, dt) {
     cu.moving = false; cu.t -= dt;
     if (cu.t <= 0) {
       cu.order = pick(S.menu); cu.st = 'wait';
-      cu.patMax = cu.pat = 30 * (S.owner === 'kong' ? 1.25 : 1) * (1 + decoCount() * .05);
+      cu.patMax = cu.pat = (EASY() ? 50 : 30) * (S.owner === 'kong' ? 1.25 : 1) * (1 + decoCount() * .05);
     }
   } else if (cu.st === 'wait') {
     cu.pat -= dt;
     if (cu.pat <= 0) {
       cu.st = 'out'; cu.angry = true; tables[cu.table].cust = null;
-      S.rep = clamp(S.rep - .35, 0, 5); S.yr.angry++;
+      S.rep = clamp(S.rep - (EASY() ? .15 : .35), 0, 5); S.yr.angry++;
       addFloat(cu.x, cu.y - 70, '너무 늦어요! 💢', '#d63b3b'); sfx.bad();
     }
   } else if (cu.st === 'eat') {
@@ -1094,7 +1104,7 @@ function updateCustomer(cu, dt) {
 
 function spawnInterval() {
   const rate = .45 + S.rep * .17 + decoCount() * .06 + LV[S.level].rate + (S.menu.length - 3) * .04 + (S.owned.u_bell ? .1 : 0);
-  return 7.5 / rate * rnd(.7, 1.3);
+  return 7.5 / rate * rnd(.7, 1.3) * (EASY() && S.year === 1 ? 1.2 : 1);
 }
 
 function update(dt) {
@@ -1106,7 +1116,7 @@ function update(dt) {
   // 더러운 테이블은 별점을 조금씩 깎아요
   for (let i = 0; i < nTables(); i++) {
     const t = tables[i];
-    if (t.dirty) { t.dirtyT += dt; if (t.dirtyT > 6) S.rep = clamp(S.rep - .006 * dt, 0, 5); }
+    if (t.dirty) { t.dirtyT += dt; if (t.dirtyT > (EASY() ? 15 : 6)) S.rep = clamp(S.rep - (EASY() ? .003 : .006) * dt, 0, 5); }
   }
   S.spawnT -= dt;
   if (S.spawnT <= 0) { spawnCustomer(); S.spawnT = spawnInterval(); }
@@ -1120,7 +1130,7 @@ function update(dt) {
 }
 let saveTimer = 0;
 
-function fixedCost() { return LV[S.level].rent + S.staff.length * WAGE + 20 * S.level; }
+function fixedCost() { return Math.round((LV[S.level].rent + 20 * S.level) * (EASY() ? .6 : 1)) + S.staff.length * WAGE; }
 function dayEnd() {
   S.mt = 0;
   const d = S.day, earn = S.today; S.today = 0;
@@ -1134,15 +1144,17 @@ function monthEnd() {
   S.money -= fixed; S.yr.fixed += fixed;
   const m = S.month;
   if (S.money < 0) {
-    if (S.warn) { gameOver('돈이 바닥나서 월세를 낼 수 없어요…'); return; }
+    const limit = EASY() ? 3 : 2;
+    S.warnN = (S.warnN || (S.warn ? 1 : 0)) + 1;
+    if (S.warnN >= limit) { gameOver('돈이 바닥나서 월세를 낼 수 없어요…'); return; }
     S.warn = true; sfx.bad();
-    toast(`${m}월 정산: 월세·월급 -${fmt(fixed)}<br>⚠️ 적자예요! 다음 달까지 돈을 모아야 해요`, 4.5);
+    toast(`${m}월 정산: 월세·월급 -${fmt(fixed)}<br>⚠️ 적자예요! ${limit - S.warnN === 1 ? '다음 달까지' : (limit - S.warnN) + '달 안에'} 돈을 모아야 해요`, 4.5);
   } else {
-    S.warn = false;
+    S.warn = false; S.warnN = 0;
     toast(`${m}월 정산 완료! 월세·월급 -${fmt(fixed)}`, 2.6);
   }
   S.month++;
-  if (S.hint && !S.hintSet && S.year === 1 && S.month === 2) { S.hint = false; setTimeout(() => toast('💡 이제 재료 힌트 없이 해 볼까요? 쉬기(⏸)에서 다시 켤 수 있어요', 4), 2800); }
+  if (S.hint && !S.hintSet && !EASY() && S.year === 1 && S.month === 2) { S.hint = false; setTimeout(() => toast('💡 이제 재료 힌트 없이 해 볼까요? 쉬기(⏸)에서 다시 켤 수 있어요', 4), 2800); }
   if (S.month > 12) { yearEnd(); return; }
   save();
 }
@@ -1528,13 +1540,16 @@ function showTitle() {
 }
 function startGame(state) {
   S = state; S.mt = S.mt || 0;
-  if (S.hint === undefined) S.hint = months(S) < 1;
+  if (S.hint === undefined) S.hint = months(S) < 1 || EASY();
   resetWorld(); hudCache = {};
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
   mode = 'play'; updateHud();
   if (!music.on) musicStart();
   toast(`${FR[S.owner].name}네 카페 ${ymd(S)}! 어서 오세요 ☕`, 2.5);
 }
+function renderDiff() { document.querySelectorAll('#diffSel button').forEach(b => b.classList.toggle('on', b.dataset.d === selDiff)); $('diffTxt').textContent = selDiff === 'easy' ? '손님이 오래 기다리고, 월세가 싸고, 레시피를 누르면 바로 만들어요' : '원래 규칙 그대로예요. 도전해 봐요!'; }
+document.querySelectorAll('#diffSel button').forEach(b => b.onclick = () => { selDiff = b.dataset.d; localStorage.setItem('petCafe.diff', selDiff); sfx.click(); renderDiff(); });
+renderDiff();
 function startNew() { if (isTouch && fsOK && !isIOS) goFullscreen(); startGame(newState(selOwner)); openGuide(() => { mode = 'play'; }); }
 $('newBtn').onclick = () => {
   const sv = loadSave();
@@ -1564,7 +1579,7 @@ function openGuide(done) {
     `<h2>② ☕ 기계에서 만들기</h2>
      <p class="gc">왼쪽 <b>커피머신</b>이나 <b>오븐</b> 앞에 서면 창이 열려요.<br>레시피대로 재료를 넣고 <b>[만들기]</b>를 눌러요!</p>
      ${rec('americano')}${rec('latte')}${rec('cookie')}
-     <p class="gc">📖 레시피 버튼을 누르면 재료를 대신 넣어 줘요. 틀린 조합이면 재료를 돌려받아요.</p>`,
+     <p class="gc">📖 레시피 버튼을 누르면 재료를 대신 넣어 줘요(🌱쉬움에서는 바로 만들어져요). 틀린 조합이면 재료를 돌려받아요.</p>`,
     `<h2>③ 💰 서빙하고 치우기</h2>
      <p class="gc">손님 머리 위 말풍선에 먹고 싶은 메뉴가 보여요.<br>처음 한 달은 💡 <b>필요한 재료</b>도 같이 보여 줘요.</p>
      <div class="gr"><div class="gi" style="width:auto">${M('latte')}<small>주문</small></div><b>→</b><div class="gi" style="width:auto">${I('bean')}${I('milk')}<small>힌트 재료</small></div></div>
