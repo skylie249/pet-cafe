@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="나만의 파충류샵">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
+<script src="https://games.nexalab.app/playtime.js" charset="utf-8" defer></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#6b4a36;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;
@@ -753,7 +754,7 @@ function newState(owner) {
 // 게임 버전(GAME_VER)이 올라가도 저장 형식(SAVE_V)이 그대로면 진행 상황을 그대로 이어가요.
 // 예전 저장을 새 게임이 쓸 수 없게 바뀌면 MIN_SAVE_V를 올려요 → 그 이전 저장은 알림과 함께 초기화돼요.
 // v4: 카페 → 파충류샵으로 바뀌어서 v3(카페) 저장은 이어갈 수 없어요.
-const GAME_VER = '2.0';
+const GAME_VER = '2.1';
 const SAVE_V = 4, MIN_SAVE_V = 4;
 let saveResetNotice = false;
 function fixAnimal(a) {
