@@ -70,6 +70,7 @@ button:disabled{opacity:.45;cursor:default}
 #saveInfo{margin-top:8px;color:#7a5a44;font-weight:700;font-size:14px}
 #howBtn{position:absolute;right:14px;top:14px;font-size:15px;padding:7px 12px}
 #fsBtn{position:absolute;left:140px;top:14px;font-size:15px;padding:7px 12px}
+#verTxt{position:absolute;right:14px;bottom:10px;font-size:12px;color:#b8987c;font-weight:700}
 #devTip{margin-top:6px;font-size:13px;color:#a07a5c;font-weight:700;text-align:center}
 #titleMusic{position:absolute;left:14px;top:14px;font-size:15px;padding:7px 12px}
 .modal{position:absolute;inset:0;background:rgba(40,25,15,.5);display:flex;align-items:center;justify-content:center}
@@ -180,6 +181,7 @@ table.rep tr.tot td{border-top:2px dashed #d9b99a;font-size:19px}
     </div>
     <div id="saveInfo"></div>
     <div id="devTip"></div>
+    <div id="verTxt"></div>
     <button id="howBtn">❓ 게임 방법</button>
     <button id="titleMusic">🎵 배경음악</button>
     <button id="fsBtn" class="hidden">⛶ 전체화면</button>
@@ -636,13 +638,48 @@ const EASY = () => !S || S.diff !== 'normal';
 function newState(owner) {
   const easy = selDiff === 'easy';
   return {
-    v: 3, diff: selDiff, owner, money: easy ? 150 : 100, inv: easy ? { bean: 6, milk: 5, flour: 5, choco: 5 } : { bean: 3, milk: 2, flour: 2, choco: 2 }, year: 1, month: 1, day: 1, mt: 0, today: 0, rep: 3, level: 1, tables: 3,
+    v: SAVE_V, diff: selDiff, owner, money: easy ? 150 : 100, year: 1, month: 1, day: 1, mt: 0, today: 0, rep: 3, level: 1, tables: 3,
     menu: ['americano', 'latte', 'cookie'], stations: ['coffee', 'oven'], owned: {}, staff: [],
     warn: false, spawnT: 2, yr: { rev: 0, ing: 0, fixed: 0, served: 0, angry: 0 }, total: 0, tut: 0,
   };
 }
+// ---- 저장 버전 관리
+// 게임 버전(GAME_VER)이 올라가도 저장 형식(SAVE_V)이 그대로면 진행 상황을 그대로 이어가요.
+// 예전 저장을 새 게임이 쓸 수 없게 바뀌면 MIN_SAVE_V를 올려요 → 그 이전 저장은 알림과 함께 초기화돼요.
+const GAME_VER = '1.10';
+const SAVE_V = 3, MIN_SAVE_V = 3;
+let saveResetNotice = false;
+function fixSave(s) {
+  const d = newState(s.owner);
+  for (const k in d) if (s[k] === undefined || s[k] === null) s[k] = d[k];
+  if (typeof s.yr !== 'object') s.yr = d.yr;
+  if (typeof s.owned !== 'object') s.owned = {};
+  s.level = clamp(Math.round(+s.level) || 1, 1, LV.length - 1);
+  s.stations = (Array.isArray(s.stations) ? s.stations : []).filter((x, i, a) => STATIONS[x] && a.indexOf(x) === i);
+  for (const st of ['coffee', 'oven']) if (!s.stations.includes(st)) s.stations.unshift(st);
+  s.menu = (Array.isArray(s.menu) ? s.menu : []).filter((m, i, a) => MENU[m] && a.indexOf(m) === i && s.stations.includes(MENU[m].st));
+  if (!s.menu.length) s.menu = d.menu.slice();
+  s.tables = clamp(Math.round(+s.tables) || 3, 1, LV[s.level].tables);
+  s.staff = (Array.isArray(s.staff) ? s.staff : []).filter(x => x && typeof x === 'object' && x.name).slice(0, LV[s.level].staff);
+  for (const x of s.staff) for (const k of ['spd', 'cook', 'tray']) x[k] = clamp(Math.round(+x[k]) || 1, 1, SKILLS.find(q => q.k === k).max);
+  if (!isFinite(+s.money)) s.money = d.money;
+  s.rep = clamp(+s.rep || 3, 0, 5);
+  delete s.inv;
+  s.v = SAVE_V;
+  return s;
+}
 function save() { if (S) try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); return s && s.v === 3 ? s : null; } catch (e) { return null; } }
+function loadSave() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { s = 'bad'; }
+  if (!s) return null;
+  if (s === 'bad' || typeof s !== 'object' || !(s.v >= MIN_SAVE_V && s.v <= SAVE_V) || !FR[s.owner]) {
+    // 새 버전과 맞지 않는 저장: 초기화하고 알려 줘요 (최고 기록은 남겨요)
+    try { localStorage.setItem(SAVE_KEY + '.old', localStorage.getItem(SAVE_KEY)); localStorage.removeItem(SAVE_KEY); } catch (e) { }
+    saveResetNotice = true; return null;
+  }
+  try { return fixSave(s); } catch (e) { saveResetNotice = true; localStorage.removeItem(SAVE_KEY); return null; }
+}
 function getBest() { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || null; } catch (e) { return null; } }
 function months(s) { return (s.year - 1) * 12 + s.month - 1; }
 function ymd(s) { return `${s.year}년차 ${s.month}월 ${s.day}일`; }
@@ -1458,7 +1495,7 @@ function openPause() {
   $('mOk').onclick = () => { hideModal(); mode = 'play'; };
   $('mGuide').onclick = () => openGuide(() => openPause());
   $('mSnd').onclick = () => { soundOn = !soundOn; localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); $('mSnd').textContent = soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
-  $('mHome').onclick = () => { save(); hideModal(); S = null; showTitle(); };
+  $('mHome').onclick = () => { save(); hideModal(); S = null; if (updateReady) { location.reload(); return; } showTitle(); };
 }
 
 // ---- 상점
@@ -1559,6 +1596,14 @@ function showTitle() {
   $('hud').classList.add('hidden'); $('warn').classList.add('hidden');
   $('title').classList.remove('hidden');
   const sv = loadSave();
+  if (saveResetNotice) {
+    saveResetNotice = false;
+    setTimeout(() => {
+      showModal(`<h2>✨ 새 버전이 나왔어요</h2><p style="text-align:center">게임이 크게 바뀌어서 예전 카페는 이어서 할 수 없어요.<br>새 카페를 열어 주세요! (🏆 최고 기록은 그대로 남아 있어요)</p>
+        <div class="row"><button class="big" id="mOk">알겠어요</button></div>`);
+      $('mOk').onclick = () => { hideModal(); mode = 'title'; };
+    }, 50);
+  }
   $('friends').innerHTML = FRIENDS.map(f => `<div class="fcard ${f.id === selOwner ? 'sel' : ''}" data-id="${f.id}">${portrait(f.id, 110)}<b>${f.name}</b><div class="k">${f.kind}</div><div class="p">${f.perk}<br>(${f.perkS})</div></div>`).join('');
   $('friends').querySelectorAll('.fcard').forEach(d => d.onclick = () => { selOwner = d.dataset.id; sfx.click(); $('friends').querySelectorAll('.fcard').forEach(x => x.classList.toggle('sel', x === d)); });
   $('contBtn').classList.toggle('hidden', !sv);
@@ -1577,7 +1622,7 @@ function startGame(state) {
   if (!music.on) musicStart();
   toast(`${FR[S.owner].name}네 카페 ${ymd(S)}! 어서 오세요 ☕`, 2.5);
 }
-function renderDiff() { document.querySelectorAll('#diffSel button').forEach(b => b.classList.toggle('on', b.dataset.d === selDiff)); $('diffTxt').textContent = selDiff === 'easy' ? '손님이 오래 기다리고, 월세가 싸고, 레시피를 누르면 바로 만들어요' : '원래 규칙 그대로예요. 도전해 봐요!'; }
+function renderDiff() { document.querySelectorAll('#diffSel button').forEach(b => b.classList.toggle('on', b.dataset.d === selDiff)); $('diffTxt').textContent = selDiff === 'easy' ? '손님이 아주 오래 기다리고, 월세가 싸고, 별점이 덜 깎여요' : '원래 규칙 그대로예요. 도전해 봐요!'; }
 document.querySelectorAll('#diffSel button').forEach(b => b.onclick = () => { selDiff = b.dataset.d; localStorage.setItem('petCafe.diff', selDiff); sfx.click(); renderDiff(); });
 renderDiff();
 function startNew() { if (isTouch && fsOK && !isIOS) goFullscreen(); startGame(newState(selOwner)); openGuide(() => { mode = 'play'; }); }
@@ -1655,7 +1700,20 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 layout(); showTitle(); requestAnimationFrame(frame);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+$('verTxt').textContent = 'v' + GAME_VER;
+// 새 버전이 설치되면: 첫 화면이면 바로 새로고침, 게임 중이면 저장해 두고 첫 화면으로 갈 때 적용해요
+let updateReady = false;
+function applyUpdate() { save(); location.reload(); }
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => { reg.update().catch(() => { }); }).catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || updateReady) return;
+    updateReady = true;
+    if (mode === 'title') applyUpdate();
+    else toast('✨ 새 버전이 준비됐어요! 진행 상황은 저장돼요. 처음 화면으로 가면 바뀌어요', 5);
+  });
+}
 
 // 아이콘 만들기용 (개발 도구에서 사용)
 window.makeIcon = (size, maskable) => {
