@@ -250,7 +250,7 @@ const FRIENDS = [
   { id: 'bori', name: '보리', kind: '고양이', perk: '걸음이 아주 빨라요', perkS: '이동 +20%' },
   { id: 'kkang', name: '깡총', kind: '레오파드 게코', perk: '손님들이 팁을 많이 줘요', perkS: '팁 2배' },
   { id: 'mung', name: '뭉게', kind: '강아지', perk: '음식을 빨리 만들어요', perkS: '만들기 25% 빨라요' },
-  { id: 'ddor', name: '또르', kind: '콘스네이크', perk: '재료 상점에서 덤을 받아요', perkS: '5개 사면 1개 더' },
+  { id: 'ddor', name: '또르', kind: '콘스네이크', perk: '알뜰해서 월세가 싸요', perkS: '월세 -30%' },
 ];
 const FR = Object.fromEntries(FRIENDS.map(f => [f.id, f]));
 const PAL = {
@@ -281,8 +281,16 @@ const MENU = {
   cake: { name: '딸기케이크', price: 14, st: 'oven', t: 2.6, rec: ['flour', 'milk', 'berry'] },
   macaron: { name: '마카롱', price: 13, st: 'oven', t: 2.2, rec: ['flour', 'berry', 'butter'] },
   smoothie: { name: '딸기스무디', price: 11, st: 'blender', t: 2.2, rec: ['berry', 'milk'] },
+  icecream: { name: '아이스크림', price: 9, st: 'icecream', t: 1.4, rec: [] },
+  waffle: { name: '와플', price: 13, st: 'waffle', t: 2.4, rec: [] },
 };
-const STATIONS = { coffee: { name: '커피머신', y: 182 }, oven: { name: '오븐', y: 282 }, blender: { name: '블렌더', y: 382 } };
+const STATIONS = { coffee: { name: '커피머신', y: 178 }, oven: { name: '오븐', y: 258 }, blender: { name: '블렌더', y: 338 }, icecream: { name: '아이스크림 기계', y: 418 }, waffle: { name: '와플 기계', y: 498 } };
+// 코인으로 살 수 있는 새 기계 (사면 그 기계 메뉴도 같이 생겨요)
+const MACHINES = [
+  { st: 'blender', cost: 120, menu: 'smoothie', ic: '🍓' },
+  { st: 'icecream', cost: 200, menu: 'icecream', ic: '🍦' },
+  { st: 'waffle', cost: 320, menu: 'waffle', ic: '🧇' },
+];
 const ST_X = 92, ST_IX = 188;           // 기계 위치, 직원이 서는 위치
 const TRASH = { x: 205, y: 515 };
 const COLX = [350, 550, 750], ROWY = [232, 357, 482];
@@ -324,11 +332,10 @@ const MENU_SHOP = [
   { menu: 'croissant', cost: 40, lv: 1 },
   { menu: 'greentea', cost: 60, lv: 1 },
   { menu: 'cake', cost: 90, lv: 1 },
-  { menu: 'smoothie', cost: 150, lv: 2, station: 'blender', extra: '블렌더 설치 포함' },
   { menu: 'macaron', cost: 200, lv: 2 },
 ];
 const TOOLS = [
-  { id: 'u_machine', name: '빠른 커피머신', d: '음료 만들기가 30% 빨라져요', cost: 120, ic: '⚡' },
+  { id: 'u_machine', name: '빠른 기계', d: '모든 기계가 30% 빨라져요', cost: 120, ic: '⚡' },
   { id: 'u_shoes', name: '푹신 운동화', d: '주인 걸음이 25% 빨라져요', cost: 60, ic: '👟' },
   { id: 'u_tray', name: '큰 쟁반', d: '한 번에 3개까지 들 수 있어요', cost: 100, ic: '🍽️' },
   { id: 'u_bell', name: '반가운 종소리', d: '손님이 10% 더 자주 와요', cost: 80, ic: '🔔' },
@@ -493,6 +500,14 @@ function drawItem(c, id, x, y, s) {
       c.beginPath(); c.moveTo(4, -9); c.lineTo(8, -16); c.lineWidth = 2.4; c.strokeStyle = '#4fb3ff'; c.stroke(); c.strokeStyle = OUT; c.lineWidth = 1.6;
       c.beginPath(); c.moveTo(-7, -10); c.lineTo(7, -10); c.lineTo(5, 9); c.lineTo(-5, 9); c.closePath(); fs(c, '#ff8fb0');
       c.fillStyle = '#fff'; el(c, 0, -10, 7, 2.6); c.fill(); c.stroke(); break;
+    case 'icecream':
+      c.beginPath(); c.moveTo(-7, -1); c.lineTo(7, -1); c.lineTo(0, 13); c.closePath(); fs(c, '#e8b26a');
+      c.beginPath(); c.moveTo(-4, 3); c.lineTo(3, 3); c.moveTo(-2, 7); c.lineTo(2, 7); c.stroke();
+      el(c, 0, -5, 8.5, 7); fs(c, '#ffb3d1'); el(c, 0, -12, 6, 5); fs(c, '#fff5e0'); c.fillStyle = '#ec3b52'; el(c, 0, -17, 2.4, 2.4); c.fill(); break;
+    case 'waffle':
+      rr(c, -11, -9, 22, 18, 4); fs(c, '#f2b65a'); c.strokeStyle = '#c8873a';
+      c.beginPath(); for (const k of [-4, 3]) { c.moveTo(k, -8); c.lineTo(k, 8); c.moveTo(-10, k); c.lineTo(10, k); } c.stroke(); c.strokeStyle = OUT;
+      el(c, 4, -9, 4, 2.4); fs(c, '#fff'); c.fillStyle = '#ec3b52'; el(c, 4, -12, 2.3, 2.3); c.fill(); break;
     case 'croissant':
       c.beginPath(); c.moveTo(-12, 4); c.quadraticCurveTo(-8, -10, 0, -9); c.quadraticCurveTo(8, -10, 12, 4); c.quadraticCurveTo(6, 0, 0, 1); c.quadraticCurveTo(-6, 0, -12, 4); fs(c, '#f0ad4e');
       c.beginPath(); c.moveTo(-5, -7); c.lineTo(-3, 0); c.moveTo(5, -7); c.lineTo(3, 0); c.stroke(); break;
@@ -590,6 +605,18 @@ function drawStation(c, st, t, busy) {
     rr(c, -24, -36, 48, 30, 5); fs(c, busy ? '#ffb347' : '#5a3a2a');
     if (busy) drawItem(c, 'croissant', 0, -20, .7);
     c.fillStyle = OUT; el(c, -20, -41, 2, 2); c.fill(); el(c, 20, -41, 2, 2); c.fill();
+  } else if (st === 'icecream') {
+    rr(c, -24, -48, 48, 52, 8); fs(c, '#fdf3f7');
+    rr(c, -18, -42, 36, 14, 4); fs(c, '#ffb3d1');
+    rr(c, -4, -28, 8, 8, 2); fs(c, '#b9c0c8');
+    c.beginPath(); c.moveTo(14, -28); c.lineTo(22, -38); c.lineWidth = 3; c.stroke(); c.lineWidth = 2;
+    drawItem(c, 'icecream', 0, -6, busy ? .7 : .55);
+  } else if (st === 'waffle') {
+    rr(c, -28, -14, 56, 18, 6); fs(c, '#4b4f57');
+    c.save(); c.translate(0, -14); c.rotate(busy ? -.15 + Math.sin(t * 6) * .05 : -.5);
+    rr(c, -28, -14, 56, 14, 6); fs(c, '#5c616b'); c.restore();
+    if (busy) { c.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 2; i++) { const p = (t * .9 + i / 2) % 1; el(c, -6 + i * 12, -34 - p * 16, 3 + p * 2, 3 + p * 2); c.fill(); } }
+    drawItem(c, 'waffle', 0, -6, .55);
   }
   c.restore();
   c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';
@@ -788,7 +815,6 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (mode === 'play') {
-    if (panelKey(k)) { e.preventDefault(); return; }
     if (k === 'b') openShop();
     if (k === 'escape' || k === 'p') openPause();
   } else if (k === 'escape' && !$('shop').classList.contains('hidden')) closeShop();
@@ -799,8 +825,7 @@ let pointerDown = false;
 function toWorld(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
 function setTarget(x, y) {
   // 누른 곳 근처의 기계/테이블/쓰레기통으로 이동
-  for (const st of S.stations) { const sy = STATIONS[st].y; if (x < 170 && Math.abs(y - (sy - 18)) < 46) { player.tx = ST_IX; player.ty = sy + 6; return; } }
-  if (x > MARKET.x - 60 && y > MARKET.y - 140 && y < MARKET.y + 20) { player.tx = MARKET.ix; player.ty = MARKET.iy; return; }
+  for (const st of S.stations) { const sy = STATIONS[st].y; if (x < 170 && Math.abs(y - (sy - 18)) < 40) { player.tx = ST_IX; player.ty = sy + 6; return; } }
   if (Math.hypot(x - TRASH.x, y - TRASH.y) < 32) { player.tx = TRASH.x + 10; player.ty = TRASH.y - 18; return; }
   for (let i = 0; i < nTables(); i++) { const [tx, ty] = TABLE_POS[i]; if (x > tx - 75 && x < tx + 45 && y > ty - 75 && y < ty + 30) { player.tx = tx + 50; player.ty = ty + 8; return; } }
   player.tx = clamp(x, 185, W - 25); player.ty = clamp(y, 165, H - 12);
@@ -830,9 +855,10 @@ function pickType(st) {
   for (const cu of waiting) if (n[cu.order] > 0 && hasIngs(MENU[cu.order].rec)) return cu.order;
   return null;
 }
-function hasIngs(rec) { const need = {}; for (const r of rec) need[r] = (need[r] || 0) + 1; return Object.keys(need).every(k => (S.inv[k] || 0) >= need[k]); }
-function useIngs(rec) { for (const r of rec) S.inv[r]--; }
-function giveIngs(rec) { for (const r of rec) S.inv[r] = (S.inv[r] || 0) + 1; }
+// 재료 사기는 없어요: 기계 앞에 서면 바로 만들어요
+function hasIngs() { return true; }
+function useIngs() { }
+function giveIngs() { }
 function recipeOf(slots) {
   const key = slots.slice().sort().join('+');
   for (const id in MENU) if (MENU[id].rec.slice().sort().join('+') === key) return id;
@@ -846,7 +872,7 @@ function prepTime(type, w) {
   return t;
 }
 function capOf(w) { return w.isPlayer ? (S.owned.u_tray ? 3 : 2) : w.d.tray; }
-function stationAt(w) { for (const st of S.stations) if (Math.hypot(w.x - ST_IX, w.y - (STATIONS[st].y + 6)) < 46) return st; return null; }
+function stationAt(w) { for (const st of S.stations) if (Math.hypot(w.x - ST_IX, w.y - (STATIONS[st].y + 6)) < 38) return st; return null; }
 function tableNear(w) { let best = -1, bd = 85; for (let i = 0; i < nTables(); i++) { const d = Math.hypot(w.x - (TABLE_POS[i][0] + 20), w.y - TABLE_POS[i][1]); if (d < bd) { bd = d; best = i; } } return best; }
 
 function serve(w, cu, idx) {
@@ -873,18 +899,19 @@ function interact(w, dt, stopped) {
     }
   }
   if (!stopped) { if (w.prep) { giveIngs(w.prep.rec); w.prep = null; } w.act = null; return null; }
-  // 2) 기계 앞: 만들기 (주인은 기계 창에서 재료를 골라 넣고, 직원은 알아서 만들어요)
+  // 2) 기계 앞: 서 있으면 주문된 음식이 저절로 만들어져요
   const st = stationAt(w);
   if (st) {
-    if (!w.isPlayer && !w.prep && w.hands.length < capOf(w)) {
+    if (!w.prep && w.hands.length < capOf(w)) {
       const type = pickType(st);
-      if (type) { useIngs(MENU[type].rec); w.prep = { type, st, t: 0, dur: prepTime(type, w), rec: MENU[type].rec.slice() }; }
-    }
+      if (type) w.prep = { type, st, t: 0, dur: prepTime(type, w), rec: [] };
+      else if (w.isPlayer && !w.noOrderShown) { w.noOrderShown = true; addFloat(w.x, w.y - 80, '이 기계로 만들 주문이 없어요', '#a07a5c'); }
+    } else if (w.isPlayer && !w.prep && !w.noOrderShown) { w.noOrderShown = true; addFloat(w.x, w.y - 96, '손이 꽉 찼어요! 먼저 서빙해요', '#d63b3b'); }
     if (w.prep) {
       w.prep.t += dt;
       if (w.prep.t >= w.prep.dur) {
         const type = w.prep.type; w.prep = null; w.hands.push(type);
-        if (w.isPlayer) { sfx.done(); addFloat(w.x, w.y - 96, MENU[type].name + ' 완성!', '#e0703a'); }
+        if (w.isPlayer) { sfx.done(); w.noOrderShown = true; addFloat(w.x, w.y - 96, MENU[type].name + ' 완성!', '#e0703a'); }
         return 'made';
       }
     }
@@ -926,7 +953,6 @@ function updatePlayer(dt) {
   player.moving = Math.hypot(player.x - ox, player.y - oy) > .2;
   if (player.moving) player.noOrderShown = false;
   interact(player, dt, !player.moving);
-  updatePanel();
 }
 
 // ---- 기계 창 & 재료 상점 창
@@ -1085,7 +1111,7 @@ function updateCustomer(cu, dt) {
     cu.moving = false; cu.t -= dt;
     if (cu.t <= 0) {
       cu.order = pick(S.menu); cu.st = 'wait';
-      cu.patMax = cu.pat = (EASY() ? 50 : 30) * (S.owner === 'kong' ? 1.25 : 1) * (1 + decoCount() * .05);
+      cu.patMax = cu.pat = (EASY() ? 90 : 55) * (S.owner === 'kong' ? 1.25 : 1) * (1 + decoCount() * .05);
     }
   } else if (cu.st === 'wait') {
     cu.pat -= dt;
@@ -1104,7 +1130,7 @@ function updateCustomer(cu, dt) {
 
 function spawnInterval() {
   const rate = .45 + S.rep * .17 + decoCount() * .06 + LV[S.level].rate + (S.menu.length - 3) * .04 + (S.owned.u_bell ? .1 : 0);
-  return 7.5 / rate * rnd(.7, 1.3) * (EASY() && S.year === 1 ? 1.2 : 1);
+  return 7.5 / rate * rnd(.8, 1.3) * (EASY() ? 1.5 : 1.2);
 }
 
 function update(dt) {
@@ -1130,7 +1156,7 @@ function update(dt) {
 }
 let saveTimer = 0;
 
-function fixedCost() { return Math.round((LV[S.level].rent + 20 * S.level) * (EASY() ? .6 : 1)) + S.staff.length * WAGE; }
+function fixedCost() { return Math.round((LV[S.level].rent + 20 * S.level) * (EASY() ? .6 : 1) * (S.owner === 'ddor' ? .7 : 1)) + S.staff.length * WAGE; }
 function dayEnd() {
   S.mt = 0;
   const d = S.day, earn = S.today; S.today = 0;
@@ -1154,7 +1180,7 @@ function monthEnd() {
     toast(`${m}월 정산 완료! 월세·월급 -${fmt(fixed)}`, 2.6);
   }
   S.month++;
-  if (S.hint && !S.hintSet && !EASY() && S.year === 1 && S.month === 2) { S.hint = false; setTimeout(() => toast('💡 이제 재료 힌트 없이 해 볼까요? 쉬기(⏸)에서 다시 켤 수 있어요', 4), 2800); }
+  if (false) { S.hint = false; setTimeout(() => toast('💡 이제 재료 힌트 없이 해 볼까요? 쉬기(⏸)에서 다시 켤 수 있어요', 4), 2800); }
   if (S.month > 12) { yearEnd(); return; }
   save();
 }
@@ -1175,7 +1201,6 @@ function yearEnd() {
     <div class="grade">${g}</div><p style="text-align:center">${msg}</p>
     <table class="rep">
       <tr><td>매출 (팁 포함)</td><td class="pos">${fmt(y.rev)}</td></tr>
-      <tr><td>재료 산 돈</td><td class="neg">-${fmt(y.ing)}</td></tr>
       <tr><td>월세·월급·공과금</td><td class="neg">-${fmt(y.fixed)}</td></tr>
       <tr class="tot"><td>올해 순이익</td><td class="${profit >= 0 ? 'pos' : 'neg'}">${fmt(profit)}</td></tr>
       <tr><td>받은 손님 / 화난 손님</td><td>${y.served}명 / ${y.angry}명</td></tr>
@@ -1214,16 +1239,16 @@ function gameOver(reason) {
 // 처음 하는 친구를 위한 안내
 const TUT = [
   '손님 머리 위에 주문이 보여요. 왼쪽 기계 앞으로 가 보세요 ☕',
-  '재료를 눌러 넣고 [만들기]! 📖 레시피를 누르면 재료를 대신 넣어 줘요',
+  '기계 앞에 서 있으면 주문한 음식이 저절로 만들어져요!',
   '완성! 음식을 들고 손님 테이블 옆으로 가요',
-  '코인을 받았어요 🪙 재료가 떨어지면 오른쪽 아래 재료 상점에서 사요',
+  '코인을 받았어요 🪙 빨리 줄수록 팁도 많이 받아요',
   '손님이 떠난 테이블은 옆에 서서 치워 주세요 ✨',
   '1분이 하루, 10일이 한 달! 매달 월세를 내요. 🛒상점(B)에서 카페를 키워요',
 ];
 function tutorial() {
   if (S.tut >= TUT.length) return;
   const st = S.tut;
-  const cond = [customers.some(c => c.st === 'wait'), panelKind && panelKind.startsWith('st:'), player.hands.length > 0, S.yr.served > 0, tables.some(t => t.dirty), S.yr.served >= 3 && !tables.some(t => t.dirty)][st];
+  const cond = [customers.some(c => c.st === 'wait'), !!stationAt(player), player.hands.length > 0, S.yr.served > 0, tables.some(t => t.dirty), S.yr.served >= 3 && !tables.some(t => t.dirty)][st];
   if (cond) { toast(TUT[st], 4); S.tut++; }
 }
 
@@ -1319,7 +1344,7 @@ function drawTable(c, i) {
   if (t.cust && t.cust.st === 'eat') drawItem(c, t.cust.order, x + 8, y - 30, .7);
 }
 function drawBubble(c, cu) {
-  const hint = S.hint && cu.st === 'wait';
+  const hint = false;
   const rec = hint ? MENU[cu.order].rec : [];
   const bw = Math.max(44, rec.length * 21 + 10), bh = hint ? 56 : 34;
   const x = cu.x, y = cu.y - 78 - (hint ? 22 : 0), by = y - 22 + bh;
@@ -1368,7 +1393,6 @@ function render() {
   c.lineWidth = 2; c.strokeStyle = OUT; rr(c, TRASH.x - 14, TRASH.y - 26, 28, 28, 5); fs(c, '#8fa3b0'); rr(c, TRASH.x - 17, TRASH.y - 31, 34, 7, 3); fs(c, '#6d808c');
   if (S && S.owned.d_plant) { drawPlant(c, 225, 182); drawPlant(c, COLX[1] - 80, 182); }
   if (!S) return;
-  drawInvBox(c);
   // y 순서로 그리기
   const list = [];
   for (let i = 0; i < nTables(); i++) list.push({ y: TABLE_POS[i][1], f: () => drawTable(c, i) });
@@ -1376,7 +1400,6 @@ function render() {
   for (const w of staffs) list.push({ y: w.y, f: () => drawWorker(c, w, null, false) });
   list.push({ y: player.y, f: () => drawWorker(c, player, S.owner, true) });
   if (S.owned.d_piano) { const py = Math.round((ROWY[0] + ROWY[1]) / 2) + 5; list.push({ y: py, f: () => drawPiano(c, W - 80, py) }); }
-  list.push({ y: MARKET.y, f: () => drawMarket(c) });
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   for (const cu of customers) if (cu.st === 'wait' || cu.st === 'think') drawBubble(c, cu);
   // 떠다니는 글자
@@ -1427,21 +1450,20 @@ function openPause() {
   showModal(`<h2>⏸ 잠깐 쉬어요</h2>
     <div class="how"><ul>
       <li>🖱️ 마우스/터치: 가고 싶은 곳을 누르면 걸어가요</li>
-      <li>⌨️ 키보드: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 이동, 숫자 <span class="kbd">1</span>~<span class="kbd">7</span> 재료 넣기/사기, <span class="kbd">Space</span> 만들기, <span class="kbd">X</span> 비우기, <span class="kbd">B</span> 상점, <span class="kbd">Esc</span> 쉬기</li>
+      <li>⌨️ 키보드: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>·방향키 이동, <span class="kbd">B</span> 상점, <span class="kbd">Esc</span> 쉬기</li>
     </ul></div>
-    <div class="row"><button id="mGuide">📖 게임 설명</button><button id="mHint">${S.hint ? '💡 재료 힌트 켜짐' : '💡 재료 힌트 꺼짐'}</button></div>
+    <div class="row"><button id="mGuide">📖 게임 설명</button></div>
     <div class="row"><button class="big" id="mOk">계속하기</button><button id="mSnd">${soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'}</button><button id="mHome">🏠 처음으로</button></div>
     <p style="text-align:center;font-size:13px;color:#a07a5c">처음으로 가도 카페는 저장돼요</p>`);
   $('mOk').onclick = () => { hideModal(); mode = 'play'; };
   $('mGuide').onclick = () => openGuide(() => openPause());
-  $('mHint').onclick = () => { S.hint = !S.hint; S.hintSet = true; save(); $('mHint').textContent = S.hint ? '💡 재료 힌트 켜짐' : '💡 재료 힌트 꺼짐'; };
   $('mSnd').onclick = () => { soundOn = !soundOn; localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); $('mSnd').textContent = soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐'; };
   $('mHome').onclick = () => { save(); hideModal(); S = null; showTitle(); };
 }
 
 // ---- 상점
-let shopTab = 'menu';
-const TABS = [['menu', '☕ 메뉴'], ['staff', '🧑‍🍳 종업원'], ['tool', '🔧 설비'], ['deco', '🪴 꾸미기'], ['store', '🏠 매장']];
+let shopTab = 'machine';
+const TABS = [['machine', '🏭 기계'], ['menu', '☕ 메뉴'], ['staff', '🧑‍🍳 종업원'], ['tool', '🔧 설비'], ['deco', '🪴 꾸미기'], ['store', '🏠 매장']];
 function openShop(tab) {
   if (tab) shopTab = tab;
   mode = 'modal'; $('shop').classList.remove('hidden'); renderShop();
@@ -1451,8 +1473,16 @@ $('shopClose').onclick = closeShop;
 function tableCost() { return 30 + (S.tables - 3) * 20; }
 function shopCards() {
   const L = S.level, cards = [];
-  if (shopTab === 'menu') {
-    const recTxt = m => MENU[m].rec.map(r => INGS[r].name).join('+');
+  if (shopTab === 'machine') {
+    cards.push({ ic: '☕', name: '커피머신', d: '아메리카노·카페라떼·녹차라떼', own: true });
+    cards.push({ ic: '🔥', name: '오븐', d: '쿠키·크루아상·케이크·마카롱', own: true });
+    for (const m of MACHINES) cards.push({
+      ic: m.ic, name: STATIONS[m.st].name, d: `${MENU[m.menu].name}를 만들어요<br>한 개 ${fmt(MENU[m.menu].price)}`, cost: m.cost,
+      own: S.stations.includes(m.st),
+      buy() { S.stations.push(m.st); if (!S.menu.includes(m.menu)) S.menu.push(m.menu); sfx.fanfare(); toast(`🎉 ${STATIONS[m.st].name}를 놓았어요! 이제 손님이 ${MENU[m.menu].name}도 주문해요`, 3.5); }
+    });
+  } else if (shopTab === 'menu') {
+    const recTxt = m => STATIONS[MENU[m].st].name + '에서 만들어요';
     for (const m of ['americano', 'latte', 'cookie']) cards.push({ ic: itemIcon(m), name: MENU[m].name, d: `${fmt(MENU[m].price)}에 팔아요<br>${recTxt(m)}`, own: true });
     for (const it of MENU_SHOP) cards.push({
       ic: itemIcon(it.menu), name: MENU[it.menu].name, d: `${fmt(MENU[it.menu].price)}에 팔아요<br>${recTxt(it.menu)}${it.extra ? ' · ' + it.extra : ''}`, cost: it.cost,
@@ -1567,28 +1597,24 @@ $('musicBtn').onclick = () => { if (mode === 'play') openMusic(); };
 // ---- 그림 설명서
 function openGuide(done) {
   const I = id => ico('i', id), M = id => ico('m', id);
-  const rec = id => `<div class="gr">${MENU[id].rec.map(I).join('<b>+</b>')}<b>=</b>${M(id)}<span>${MENU[id].name}</span></div>`;
-  const pages = [
+    const pages = [
     `<h2>🐾 나만의 카페에 어서 오세요!</h2>
      <div class="gbig">${portrait(S ? S.owner : selOwner, 110)}</div>
      <p class="gc">내가 고른 친구가 카페 주인이에요.<br>손님에게 맛있는 음료와 디저트를 팔아 🪙코인을 모으고<br>작은 카페를 멋진 대형 카페로 키워 봐요!</p>`,
-    `<h2>① 🧺 재료 사기</h2>
-     <p class="gc">오른쪽 아래 <b>재료 상점</b>으로 걸어가면 창이 열려요.<br>코인으로 재료를 1개나 5개씩 사요.</p>
-     <div class="gr">${ING_IDS.map(id => `<div class="gi">${I(id)}<small>${INGS[id].name}<br>${INGS[id].price}코인</small></div>`).join('')}</div>
-     <p class="gc">시작할 때 100코인과 재료가 조금 있어요. 왼쪽 아래 📦<b>내 재료</b>에서 남은 개수를 봐요.</p>`,
-    `<h2>② ☕ 기계에서 만들기</h2>
-     <p class="gc">왼쪽 <b>커피머신</b>이나 <b>오븐</b> 앞에 서면 창이 열려요.<br>레시피대로 재료를 넣고 <b>[만들기]</b>를 눌러요!</p>
-     ${rec('americano')}${rec('latte')}${rec('cookie')}
-     <p class="gc">📖 레시피 버튼을 누르면 재료를 대신 넣어 줘요(🌱쉬움에서는 바로 만들어져요). 틀린 조합이면 재료를 돌려받아요.</p>`,
-    `<h2>③ 💰 서빙하고 치우기</h2>
-     <p class="gc">손님 머리 위 말풍선에 먹고 싶은 메뉴가 보여요.<br>처음 한 달은 💡 <b>필요한 재료</b>도 같이 보여 줘요.</p>
-     <div class="gr"><div class="gi" style="width:auto">${M('latte')}<small>주문</small></div><b>→</b><div class="gi" style="width:auto">${I('bean')}${I('milk')}<small>힌트 재료</small></div></div>
-     <p class="gc">만든 음식을 들고 손님 테이블 옆으로 가면 코인을 받아요.<br>초록 막대가 남았을 때 빨리 주면 💖<b>팁</b>도 받아요!<br>손님이 떠난 테이블은 옆에 서서 ✨치워 주세요.</p>`,
+    `<h2>① ☕ 기계에서 만들기</h2>
+     <p class="gc">손님 머리 위 말풍선에 먹고 싶은 메뉴가 보여요.<br>그 메뉴를 만드는 기계 앞에 가서 <b>서 있으면 저절로 만들어져요!</b></p>
+     <div class="gr"><div class="gi" style="width:auto">☕<small><b>커피머신</b></small></div>${['americano', 'latte', 'greentea'].map(M).join('')}</div>
+     <div class="gr"><div class="gi" style="width:auto">🔥<small><b>오븐</b></small></div>${['cookie', 'croissant', 'cake', 'macaron'].map(M).join('')}</div>
+     <div class="gr"><div class="gi" style="width:auto">🛒<small><b>새 기계</b></small></div>${['smoothie', 'icecream', 'waffle'].map(M).join('')}</div>
+     <p class="gc" style="font-size:14px">처음엔 아메리카노·카페라떼·초코쿠키를 팔아요. 코인을 모으면 상점 🏭기계 탭에서 블렌더·아이스크림 기계·와플 기계를 놓을 수 있어요!</p>`,
+    `<h2>② 💰 서빙하고 치우기</h2>
+     <p class="gc">만든 음식을 들고 주문한 손님 테이블 옆으로 가면 🪙코인을 받아요.<br>말풍선 아래 초록 막대가 남았을 때 빨리 주면 💖<b>팁</b>도 받아요!</p>
+     <p class="gc">한 번에 2개까지 들 수 있어요.<br>손님이 떠난 테이블은 옆에 서서 ✨치워 주세요.<br>잘못 만든 음식은 쓰레기통에 버려요.</p>`,
     `<h2>④ 📅 정산하고 키우기</h2>
      <p class="gc"><b>1분이 하루, 10일이 한 달</b>이에요.<br>매달 월세와 종업원 월급을 내고, 12달이 지나면 🎉<b>연말 정산</b>을 해요.</p>
-     <p class="gc">🛒 <b>상점</b>에서 새 메뉴·종업원·설비·꾸미기를 사고 매장을 넓혀요.<br>종업원은 재료만 있으면 스스로 만들고 서빙해요.</p>
-     <p class="gc" style="color:#d63b3b">😢 코인이 두 달 연속 모자라거나 별점이 0이 되면 문을 닫아요!</p>
-     <p class="gc" style="font-size:14px">🎮 PC: WASD·방향키·마우스, 숫자 1~7 재료, Space 만들기, B 상점, Esc 쉬기 · 태블릿/폰: 가고 싶은 곳 터치</p>`,
+     <p class="gc">🛒 <b>상점</b>에서 새 메뉴·종업원·설비·꾸미기를 사고 매장을 넓혀요.<br>종업원은 스스로 만들고 서빙하고 치워요.</p>
+     <p class="gc" style="color:#d63b3b">😢 월세 낼 코인이 계속 모자라거나 별점이 0이 되면 문을 닫아요!</p>
+     <p class="gc" style="font-size:14px">🎮 PC: WASD·방향키 또는 마우스, B 상점, Esc 쉬기 · 태블릿/폰: 가고 싶은 곳 터치</p>`,
   ];
   let i = 0;
   const show = () => {
